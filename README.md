@@ -2,7 +2,7 @@
 
 用中文查询英文财报，核对回答中的金额、期间、单位和出处。工作台会展示原始答复、PDF 物理页码与引文，方便检查某个数字取自哪一行。
 
-Ask questions in Chinese against an English earnings release. Inspect a recorded answer and its source row offline, or upload your own report and run the reader locally with Ollama.
+Ask questions in Chinese against an English earnings release. Try the public Alphabet statement and verify the answer on the original page, or upload your own report. The local service also supports Ollama.
 
 ## 在手机或电脑上使用
 
@@ -12,7 +12,7 @@ Ask questions in Chinese against an English earnings release. Inspect a recorded
 - **按小票明细分账**　拍照或从相册选图后，对照原票核对品名、各行金额和实付总额。有漏项可以手动补填。逐项勾选参与的人，再选垫付人，即可看到这笔账里谁应还多少钱。例如菜品 90 元由三人分，饮料 30 元由其中两人分，三人各承担 45、45、30 元。缩略图和分摊明细随账单保存。首次识别会按需加载约 8.5 MB 的 OCR 组件。[下载示例小票](docs/studio/itemized-receipt-example.png)
 - **跨币种分账**　票面和结算可分别选择 AUD、CNY、USD。填入实际汇率或联网取带日期的参考汇率，只向服务发送币种对。系统锁定本单汇率，先将总额换算并四舍五入到分，再按原约定分配尾分。小组余额只记一次结算币种。[Frankfurter 汇率来源](https://frankfurter.dev/)
 - **AI 分账助手**　在账单里点「问这笔账」，可以补充「小周垫付，小林和小陈均分」，也可以问「换成人民币，每人多少」。助手读取当前草稿，核对缺项、调用分摊工具，等用户确认后入账。公开版使用设备端 BGE 中文语义模型识别分摊建议和工具意图，首次使用这类问法需加载约 35 MB。价格工具还可试算折扣和小费。自托管版可连接 Ollama。
-- **财报**　首页收录谷歌母公司 Alphabet、AMD、英伟达、Meta 和微软的季度公告。可查看集团与分部营收、现金流及官方原表。报告期按各公司财年标明。历史 Agent 评测可从同一菜单进入，保留冻结答复、判定和修复前后对照。「打开自己的财报」支持在设备上解析文本型 PDF 或 UTF-8 TXT，按关键词查找原页。公开版展示的模型答复来自已保存的运行记录。
+- **财报**　第一次使用可点击「试用公开财报」，在 Alphabet 年度利润表上查数，再打开公告第 5 页核对。读者也可以上传自己的报告。静态网页版在浏览器内提取和检索原文。
 - **手机**　在 SplitAgent 点击「安装 App」。iPhone 可从 Safari 分享菜单选「添加到主屏幕」，Android 可从兼容浏览器安装。账本保存在当前设备的浏览器里。应用完成缓存后支持离线记账，识别和语义问答所需的文件会在各自首次使用时缓存。
 
 五家公司的十道查数原题从 **4/10 提升至 10/10**。修复前为 4 对、1 错、5 拒答。复测使用相同文件与问题，逐题核对原始表行、期间、正负号和金额单位。[AMD 修复前后](https://shuboyu0520.github.io/report-evidence-workbench/evidence-review.html#cohort=amd&case=AMD01) · [六道失例分析及复现方法](evaluation/tech-reader-repair.md)

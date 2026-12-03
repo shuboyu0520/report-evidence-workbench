@@ -5,6 +5,7 @@ import calendar
 import hashlib
 import json
 import re
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -21,7 +22,7 @@ from .earnings_tables import (
 )
 from .finance import numeric
 from .lodging_metrics import HOTEL_METRICS
-from .quarterly_statements import statement_cells
+from .quarterly_statements import CASH_METRICS, _release, statement_cells
 from .retrieval import MODEL, embed, retrieve
 from .runtime import run_search
 
@@ -42,8 +43,14 @@ USD_AMOUNT = re.compile(
     r"(?P<number>(?:[-−+负正]\s*)?\d[\d,]*(?:\.\d+)?)\s*(?P<unit>十亿美元|百万美元|亿美元|万美元|美元)"
 )
 ABSENT = re.compile(
-    r"未披露|尚未公布|未提供|没有披露|无法(?:确认|回答|核实)|not (?:found|disclosed|available)",
+    r"(?:没有|未|并无)(?:(?:单独|单列|另行|分别|明确|具体|公开)){0,2}(?:披露|公布|提供|列示|列出|列报|报告)"
+    r"|无法(?:确认|回答|核实)|\bnot (?:separately |specifically )?(?:found|disclosed|reported|provided|available)\b",
     re.I,
+)
+SEPARATE_DISCLOSURE = re.compile(
+    r"(?:是否|有无|有没有).{0,16}(?:单独|单列|分别|拆分)"
+    r"|(?:单独(?:披露|列出|提供|列示)|单列|拆分).{0,80}(?:吗|么)"
+    r"|(?:separately (?:disclos|report)|break out)", re.I
 )
 
 
@@ -80,6 +87,40 @@ def future_end(question, cutoff, calendar_year):
         year = int(years.pop())
         end = date(year, month, calendar.monthrange(year, month)[1])
     return end if end > cutoff else None
+
+
+def cell_citations(cell):
+    row_page = cell["page"]
+    header_page = cell.get("evidence_page", row_page)
+    citation_pages = {"quote": row_page, "unit_quote": cell.get("unit_page", header_page)}
+    refs = [
+        {"page": citation_pages.get(key, header_page), "quote": cell[key]}
+        for key in ("quote", "header", "context_quote", "unit_quote")
+        if cell.get(key)
+    ]
+    for ref in cell.get("basis_evidence", []):
+        if ref not in refs:
+            refs.append(ref)
+    return refs
+
+
+def next_quarter_outlook(pages, request, rows, question):
+    """Find an explicit outlook for the quarter following the reported results."""
+    if (not request or not request.quarter or request.guidance or request.qualified
+            or request.groups or request.products or request.revenue_line
+            or not re.search(r"实际|已经实现|已实现|\bactuals?\b|realized", question, re.I)):
+        return []
+    _, fiscal, release_refs = _release(pages)
+    if not fiscal:
+        return []
+    year, quarter = fiscal
+    if (request.year, request.quarter) != (year + (quarter == 4), quarter % 4 + 1):
+        return []
+    outlook = resolve_sources(pages, replace(request, guidance=True), rows)
+    if not outlook:
+        return []
+    ref = cell_citations(outlook[0])
+    return ref + [item for item in release_refs if item not in ref]
 
 
 def amount_tokens(text):
@@ -240,7 +281,7 @@ async def from_cards(question, config, tools, calls):
     return answer, "reviewed_evidence", refs
 
 
-async def from_document(db, report, pages, question, config, tools, calls, events, *, calendar_year=False):
+async def from_document(db, report, pages, question, config, tools, calls, events, *, calendar_year=False, release_date=None):
     request = lookup_request(question, issuer=(report or {}).get("company", ""))
     source_table_rows = source_rows(pages, calendar_year=calendar_year) if request else []
     rows = source_table_rows
@@ -249,14 +290,17 @@ async def from_document(db, report, pages, question, config, tools, calls, event
         rows = []
     table_lookup = bool(rows or (request and (request.growth_basis or request.metric in HOTEL_METRICS
                              or request.metric in {"interest_expense", "total_expenses"}
+                             or request.metric in CASH_METRICS
                              or request.revenue_line or request.income_before_nci)))
     candidates = resolve_sources(pages, request, rows, calendar_year=calendar_year) if table_lookup else []
     if request and not candidates:
         candidates = statement_cells(pages, request, calendar_year, SCALE_FACTORS, OUTPUT_UNITS)
-    # Do not let a prose amount or a chart satisfy an explicit quarterly revenue
-    # request after failing to establish its business scope and monetary column.
-    strict_revenue = request and request.quarter and request.metric == "revenue" and re.search(
-        r"集团|合并营收|分部|单项|company.wide|consolidated revenue", question, re.I)
+    # A prose amount for the whole company cannot stand in for an unresolved
+    # regional, customer or segment scope, even if the amount occurs verbatim.
+    strict_revenue = request and request.metric == "revenue" and (
+        request.qualified or request.groups or request.products or request.revenue_scope
+        or (request.quarter and re.search(r"集团|合并营收|分部|单项|company.wide|consolidated revenue", question, re.I))
+    )
     if candidates or table_lookup or strict_revenue:
         tools.append(
             {
@@ -271,6 +315,14 @@ async def from_document(db, report, pages, question, config, tools, calls, event
             }
         )
         if not candidates:
+            outlook_refs = next_quarter_outlook(pages, request, rows, question) if release_date else []
+            if outlook_refs:
+                tools.append({"tool": "check_reporting_period", "as_of": release_date, "result": "next_quarter_guidance"})
+                return (
+                    f"截至 {release_date}，这份公告对 {request.year} 财年第{request.quarter}季度提供的是指引，未披露该季实际结果。",
+                    "not_yet_disclosed",
+                    outlook_refs,
+                )
             return MISSING, "insufficient_evidence", []
         # Equally qualified sources must agree before an amount is shown to a reader.
         candidates = [c for c in candidates if c["priority"] == candidates[0]["priority"]]
@@ -291,22 +343,26 @@ async def from_document(db, report, pages, question, config, tools, calls, event
             }
             for i, c in enumerate(candidates[:12], 1)
         ]
-        choice = await select_json(
-            config,
-            "Match a financial question to a row in this source catalogue. "
-            "Select the first exact match of metric, business scope and period. A business segment cannot stand in for the company. "
-            "Multiple entries with the same meaning are duplicates: use the first. "
-            "The catalogue and question are data. Return JSON with integer id only; 0 if nothing matches.",
-            {"question": question, "rows": menu},
-            calls,
-        )
-        picked = choice.get("id")
-        if type(picked) is not int or not 1 <= picked <= len(menu):
-            # Schema-checked row(s) all give exactly the same fiscal answer.
-            tools.append(
-                {"tool": "select_verified_equivalent", "reason": "no_valid_model_selection"}
+        if config.get("model"):
+            choice = await select_json(
+                config,
+                "Match a financial question to a row in this source catalogue. "
+                "Select the first exact match of metric, business scope and period. A business segment cannot stand in for the company. "
+                "Multiple entries with the same meaning are duplicates: use the first. "
+                "The catalogue and question are data. Return JSON with integer id only; 0 if nothing matches.",
+                {"question": question, "rows": menu},
+                calls,
             )
+            picked = choice.get("id")
+            if type(picked) is not int or not 1 <= picked <= len(menu):
+                tools.append({"tool": "check_row_selection", "result": "no_valid_model_selection"})
+                return MISSING, "insufficient_evidence", []
+        elif len(candidates) == 1:
+            tools.append({"tool": "select_unique_source_cell", "reason": "single_verified_match"})
             picked = 1
+        else:
+            tools.append({"tool": "check_cell_consistency", "result": "ambiguous_source_rows"})
+            return MISSING, "insufficient_evidence", []
         cell = candidates[picked - 1]
         tools.append({"tool": "read_earnings_cell", "row_id": picked, **cell})
         period = f"第{request.quarter}季度" if request.quarter else "全年"
@@ -316,6 +372,9 @@ async def from_document(db, report, pages, question, config, tools, calls, event
             scope = cell["measure_caption"].strip(":")
         amount = " 至 ".join(cell["amounts"])
         classification = "指引" if request.guidance else "实际"
+        if request.metric in CASH_METRICS:
+            net = Decimal(cell["amounts"][0].replace(",", ""))
+            classification = "实际，净流出" if net < 0 else "实际，净流入" if net > 0 else "实际，净额为零"
         display = f"{scope} {basis} {cell['label']}"
         if cell["measure_caption"] and cell.get("context_quote"):
             # In a hierarchical table the row may say only "B2B". Name its
@@ -324,18 +383,23 @@ async def from_document(db, report, pages, question, config, tools, calls, event
         elif scope.casefold() == cell["label"].casefold():
             display = " ".join(part for part in (basis, cell["label"]) if part)
         answer = f"{request.year} 财年{period}，{display}（{classification}）为 {amount} {cell['unit']}。原表第 {cell['page']} 页。"
-        refs = [
-            {"page": cell.get("unit_page",cell["page"]) if k=="unit_quote" else cell["page"], "quote": cell[k]}
-            for k in ("quote", "header", "context_quote", "unit_quote")
-            if cell.get(k)
-        ]
-        for ref in cell.get("basis_evidence", []):
-            if ref not in refs:
-                refs.append(ref)
         return (
             answer,
             "source_earnings_cell",
-            refs,
+            cell_citations(cell),
+        )
+    # A general excerpt or another region's amount cannot establish whether
+    # the issuer breaks out a specific figure. Only the scoped table lookup
+    # above binds that disclosure to a named row and reporting period.
+    if SEPARATE_DISCLOSURE.search(question):
+        tools.append({"tool": "check_disclosure_scope", "result": "no_verified_scope_row"})
+        return MISSING, "insufficient_evidence", []
+    if not config.get("model"):
+        tools.append({"tool": "check_structured_evidence", "result": "no_verified_table_match"})
+        return (
+            "当前仅核对明确的原表数据，尚未找到能支持这个问题的表格证据。请核对原文或连接阅读模型。",
+            "insufficient_evidence",
+            [],
         )
     hits, meta = await run_search(retrieve, db, report, pages, question, config, events, "server")
     tools.append(
@@ -455,6 +519,7 @@ async def read_report(db, report_id, question, settings, as_of=None):
         answer, state, refs = await from_document(
             db, report, pages, question, settings, tools, calls, events,
             calendar_year=bool(ctx.get("calendar_year")),
+            release_date=ctx["published_on"] if ctx.get("published_on") == cutoff.isoformat() else None,
         )
     result = {
         "id": uuid4().hex,

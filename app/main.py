@@ -20,8 +20,10 @@ from .agent import analyze
 from .comparison import summarize
 from .db import Database
 from .finance import FACTORS, extract_metrics, numeric
+from .finance_daily import DailyFinance
 from .growth_guidance import GUIDANCE, PERIOD, YOY, growth_column_positions
 from .observatory import install_observatory
+from .question_assistant import FinancialQuestion, clarify_financial_question
 from .reader import CASE_DIGESTS, CASE_TEXT, compare_reports, read_report
 from .studio import install_studio
 from .table_headers import YEAR_GROUP, segment_headers, year_then_columns
@@ -107,15 +109,21 @@ def parse_upload(content, filename):
 
 
 def create_app(db_path=None, settings=None):
-    api = FastAPI(title="Financial Report Agent", version="0.1.0")
     db = Database(db_path or os.getenv("DATABASE_PATH", "data/financial-agent.db"))
     config = settings or {
         "model": os.getenv("OLLAMA_MODEL", ""),
         "ollama_url": os.getenv("OLLAMA_URL", "http://127.0.0.1:11434"),
         "embedding_model": os.getenv("OLLAMA_EMBED_MODEL", "qwen3-embedding:0.6b"),
     }
+    daily = DailyFinance(db, config)
+    api = FastAPI(title="Financial Report Agent", version="0.1.0", lifespan=daily.lifespan)
     api.state.db = db
     install_observatory(api, db)
+
+    @api.get("/api/finance/daily")
+    async def daily_finance(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return await daily.edition()
 
     @api.get("/reader", include_in_schema=False)
     def reader_home():
@@ -155,7 +163,13 @@ def create_app(db_path=None, settings=None):
     def health():
         with db.connect() as conn:
             conn.execute("SELECT 1")
-        return {"status": "ok", "model_configured": bool(config["model"])}
+            return {"status": "ok", "model_configured": bool(config.get("model"))}
+
+    @api.post("/reports/clarify")
+    async def clarify_question(body: FinancialQuestion):
+        if len(body.question.strip()) < 2:
+            raise HTTPException(422, "请输入想查询的问题。")
+        return await clarify_financial_question(body, config)
 
     @api.post("/reports", status_code=201)
     async def upload(company: str = Form(min_length=1, max_length=100), file: UploadFile = File(),

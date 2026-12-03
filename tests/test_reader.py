@@ -1,5 +1,6 @@
 from datetime import date
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -55,6 +56,61 @@ def test_status_does_not_need_model_and_is_exportable(api):
     )
 
 
+SYNTHETIC_QUARTER = """Q1 FY 2031 Results:
+For the quarter ended March 31, 2031.
+CONSOLIDATED STATEMENTS OF OPERATIONS
+(USD in millions)
+Three Months Ended Fiscal Year Ended
+March 31, 2031 March 31, 2030 March 31, 2031 March 31, 2030
+Total revenue $92 $64 $781 $552"""
+
+
+def test_reader_without_model_uses_one_verified_source_row_only(tmp_path):
+    api = TestClient(create_app(tmp_path / "offline.sqlite", {"model": "", "ollama_url": ""}))
+    report = SYNTHETIC_QUARTER
+    question = "2031 财年第一季度集团总营收是多少百万美元？"
+
+    def ask(text, prompt=question):
+        rid = upload(api, "Example", "2031-04-20", text.encode())
+        response = api.post(f"/reports/{rid}/questions", json={"mode": "reader", "question": prompt})
+        response.raise_for_status()
+        return response.json()
+
+    result = ask(report)
+    assert result["verification"] == "source_earnings_cell" and "92 百万美元" in result["answer"]
+    assert result["citations"][0] == {"page": 1, "quote": "Total revenue $92 $64 $781 $552"}
+    assert not result["model_trace"]
+    assert any(step["tool"] == "select_unique_source_cell" for step in result["trace"])
+    for changed in (
+        report.replace("USD in millions", "GBP in millions"),
+        report.replace("March 31, 2030", "March 31, 2031"),
+        report.replace("Three Months Ended Fiscal Year Ended", "Fiscal Year Ended"),
+        report + "\nTotal revenue $888 $64 $781 $552",
+    ):
+        assert ask(changed)["verification"] == "insufficient_evidence"
+    missing = ask(report, "公司在加拿大的收入是否单独披露？")
+    assert missing["verification"] == "insufficient_evidence" and not missing["citations"]
+    assert ask(report, "2031 财年第一季度集团总营收是多少百万英镑？")["verification"] == "insufficient_evidence"
+
+
+def test_reader_propagates_configured_provider_failure_and_abstention(api, monkeypatch):
+    rid = upload(api, "Example", "2031-04-20", SYNTHETIC_QUARTER.encode())
+    query = {"mode": "reader", "question": "2031 财年第一季度集团总营收是多少百万美元？"}
+
+    async def unavailable(*args):
+        raise httpx.ConnectError("unavailable")
+
+    monkeypatch.setattr(reader, "select_json", unavailable)
+    assert api.post(f"/reports/{rid}/questions", json=query).status_code == 502
+
+    async def abstain(*args):
+        return {"id": 0}
+
+    monkeypatch.setattr(reader, "select_json", abstain)
+    result = api.post(f"/reports/{rid}/questions", json=query).json()
+    assert result["verification"] == "insufficient_evidence" and not result["citations"]
+
+
 def test_absence_in_search_is_not_absence_of_disclosure(api, monkeypatch):
     async def no_hits(*args):
         return [], {"status": "complete"}
@@ -65,6 +121,29 @@ def test_absence_in_search_is_not_absence_of_disclosure(api, monkeypatch):
         f"/reports/{rid}/questions", json={"mode": "reader", "question": "第三季度的悉尼收入呢？"}
     ).json()
     assert result["verification"] == "insufficient_evidence" and "未披露" not in result["answer"]
+
+
+@pytest.mark.parametrize(("question", "draft"), [
+    ("该地区的收入有多少？", "这份公告未单独披露本季该地区的营收金额。"),
+    ("What were this region's sales?", "Revenue was not separately reported for this region."),
+    ("这份公告是否单独披露该公司在加拿大的营收金额？", "报告只列了更大地区的收入。"),
+    ("公告把该地区的营收单独列出来了吗？", "公告已经列出了该地区的收入。"),
+    ("2031 年第二季度客户 ZED 贡献的营收是多少？", "2031 年第二季度营收为 215 百万美元。"),
+])
+def test_generic_text_cannot_establish_a_country_disclosure(api, monkeypatch, question, draft):
+    quote = "Quarterly service revenue was 215 million dollars."
+    rid = upload(api, "Example", "2031-04-20", quote.encode())
+
+    async def other_scope(*args):
+        return [{"page": 1, "quote": quote}], {"status": "complete"}
+
+    async def unrelated_quote(*args):
+        return {"answer": draft, "evidence": [{"page": 1, "quote": quote}]}
+
+    monkeypatch.setattr(reader, "retrieve", other_scope)
+    monkeypatch.setattr(reader, "select_json", unrelated_quote)
+    result = api.post(f"/reports/{rid}/questions", json={"mode": "reader", "question": question}).json()
+    assert result["verification"] == "insufficient_evidence" and not result["citations"]
 
 
 def test_comparison_rejects_future_or_duplicate_sources(api):

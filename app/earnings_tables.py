@@ -20,7 +20,7 @@ from .lodging_metrics import (
 from .metric_grids import metric_grid_rows, metric_outlook_rows, supported_growth
 from .quarter_schedules import schedule_cells
 from .revised_outlook import outlook_version, revised_annual_cells
-from .table_lookup import SCALE, YEAR
+from .table_lookup import FOREIGN_CURRENCY, SCALE, YEAR
 
 ORDINAL = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 QUARTER = re.compile(
@@ -38,6 +38,7 @@ PERIOD_LINE = re.compile(
     r"quarter|months? ended|year ended|full year|fiscal|^20\d{2}\b|\b(?:Q[1-4]|FY)\s*\d?", re.I
 )
 SLOTS = re.compile(r"\b(?:19|20)\d{2}\b|\b(?:change|variance)\b", re.I)
+FISCAL_COLUMN = re.compile(r"\b(Q[1-4])\s+FY\s*(\d{2}|20\d{2}|19\d{2})\b", re.I)
 SEGMENT = re.compile(
     r"\b(?:segment (?:results|revenues?|information|data)|(?:sales|revenues?) (?:by|streams)|business unit|by (?:offering|segment))\b",
     re.I,
@@ -53,6 +54,11 @@ PROSE_RANGE = re.compile(
     rf"(?:of|from|between|in (?:the |a )?range of|is (?:expected|projected) to (?:be(?: between)?|range from))\s+"
     rf"(?P<lo>{BOUND})\s*(?:\bto\b|\band\b|[–—-])\s*(?P<hi>{BOUND})"
     r"(?=[,.;:]|\s*(?:$|per (?:diluted )?share\b))",
+    re.I,
+)
+OUTLOOK_ROW_RANGE = re.compile(
+    rf"^(?P<label>Revenue|Net sales)(?:\s*:\s*|\s{{2,}})"
+    rf"(?P<lo>{BOUND})\s*(?:\bto\b|[–—-])\s*(?P<hi>{BOUND})\s*$",
     re.I,
 )
 SCALE_FACTORS = {
@@ -83,6 +89,16 @@ EXPENSE_QUESTION_WORDS = set(
 )
 METRICS = [
     ("free_cash_flow", r"自由现金流|free cash flow", r"^free cash flow(?: \(\d+\))?$"),
+    (
+        "operating_cash_flow",
+        r"经营活动[^。？?]{0,12}现金|经营现金流|(?:net )?cash (?:flow|provided by|used in) (?:from )?operating activities",
+        r"^net cash (?:provided by(?: \(used in\))?|used in(?: \(provided by\))?) operating activities$",
+    ),
+    (
+        "investing_cash_flow",
+        r"投资活动[^。？?]{0,12}现金|投资现金流|(?:net )?cash (?:flow|provided by|used in) (?:from )?investing activities",
+        r"^net cash (?:provided by(?: \(used in\))?|used in(?: \(provided by\))?) investing activities$",
+    ),
     ("room_nights", r"间夜数|room nights", r"^(?:booked )?room nights$"),
     (
         "adr",
@@ -144,6 +160,12 @@ PRODUCTS = [
     (r"配送|外卖|\bdelivery\b", r"\b(?:delivery|food delivery)\b"),
     (r"货运|\bfreight\b", r"\b(?:freight|cargo)\b"),
 ]
+# A translated name still has to match a printed row in a geographic revenue table.
+GEOGRAPHIC_ROWS = {
+    "加拿大": "Canada", "美国": "United States", "墨西哥": "Mexico", "巴西": "Brazil",
+    "中国": "China", "日本": "Japan", "印度": "India", "澳大利亚": "Australia",
+    "英国": "United Kingdom", "法国": "France", "德国": "Germany", "欧洲": "Europe",
+}
 SCOPE_WORD = r"(?:业务(?:线)?|事业部|部门|分部|板块|板塊)"
 NAMED_SCOPE = re.compile(
     r"(?<![A-Za-z])([A-Za-z][A-Za-z0-9&/-]*(?:[ \t]+[A-Za-z][A-Za-z0-9&/-]*){0,3})[ \t]*(?:[\u3400-\u9fff]{0,6})"
@@ -214,18 +236,15 @@ class Lookup:
     income_before_nci: bool = False
     outlook_version: str = ""
     comparable_hotels: bool = False
+    revenue_scope: str = ""
 
 
 def lookup_request(question, *, issuer=""):
     # Only a declared issuer preceding the period is metadata. An acronym later
     # in the question may name a business segment and must remain a qualifier.
     if issuer:
-        question = re.sub(r"^\s*" + re.escape(issuer) + r"\s*(?=20\d{2})", "", question, flags=re.I)
-    if re.search(
-        r"新台币|港元|加元|澳元|人民币|欧元|日元|\b(?:CAD|TWD|EUR|HKD|AUD|JPY|CNY)\b",
-        question,
-        re.I,
-    ):
+        question = re.sub(r"(?<![A-Za-z0-9])" + re.escape(issuer) + r"\s*(?=20\d{2})", "", question, flags=re.I)
+    if FOREIGN_CURRENCY.search(question) or re.search(r"新台币|港元|加元|澳元|人民币|欧元|日元|英镑|新加坡元|新西兰元", question):
         return None
     years = set(re.findall(r"(?<![A-Za-z0-9])(?:19|20)\d{2}(?![A-Za-z0-9])", question))
     guidance = bool(re.search(r"指引|展望|预测|预计|guidance|outlook", question, re.I))
@@ -284,7 +303,12 @@ def lookup_request(question, *, issuer=""):
     # A parenthesized source row is a request for that revenue category.
     # Only accept its exact printed label, never the group total.
     revenue_line = ""
+    revenue_scope = ""
+    unresolved_scope = False
+    region_span = None
+    region = re.search(r"地区\s*[(（]([A-Za-z][A-Za-z &/-]{0,60})[)）]\s*(?:的)?(?:营收|营业收入|收入)", question)
     if metric == "revenue":
+        product = re.search(r"([A-Za-z][A-Za-z &/-]{0,60})\s*产品(?:的)?(?:营收|营业收入|收入)", question)
         item = re.search(r"([A-Za-z][\w&/-]*(?:[ \t]+[A-Za-z][\w&/-]*){0,3})\s*单项(?:营业收入|营收|收入)", question, re.ASCII)
         if item:
             products = ["^" + re.escape(compact(item[1])) + "$"]
@@ -309,6 +333,25 @@ def lookup_request(question, *, issuer=""):
         products.extend(r"^" + re.escape(compact(name)) + r"$" for name in row_names)
         for name in re.findall(r"[(（]([A-Za-z][A-Za-z &/-]{0,60})[)）]\s*产品", question):
             products.append(r"^" + re.escape(compact(name)) + r"$")
+        if region:
+            revenue_line, revenue_scope = compact(region[1]), "geography"
+            region_span = region.span()
+        elif product and not products and not revenue_line:
+            revenue_line, revenue_scope = compact(product[1]), "product"
+        elif quarter and not (revenue_line or products or groups):
+            # Keep a bare qualifier in “第二季度加拿大营收” even when the question
+            # doesn't use the word 地区 or give an English translation.
+            scope = re.match(
+                r"\s*(?:的)?\s*(?:在|来自)?\s*([\u3400-\u9fff]{1,32}?)(?:地区|市场)?(?:的)?\s*"
+                r"(?:营业收入|营收|销售额|收入)", question[quarter.end():]
+            )
+            if scope and scope[1] in GEOGRAPHIC_ROWS:
+                revenue_line, revenue_scope = GEOGRAPHIC_ROWS[scope[1]], "geography"
+                region_span = (quarter.end(), quarter.end() + scope.end())
+            elif scope and not re.fullmatch(r"(?:的|其|该|公司|集团|合并|整体|实际|营业|销售|净|总|全部|业务)+", scope[1]):
+                unresolved_scope = True
+        if revenue_scope:
+            groups = tuple(g for g in groups if g.casefold() != revenue_line.casefold())
     # A bilingual question can supply an arbitrary printed offering name. It still
     # has to match a business row AND the metric caption in the uploaded report.
     for m in NAMED_SCOPE.finditer(question):
@@ -322,7 +365,9 @@ def lookup_request(question, *, issuer=""):
     # A city, customer or other unresolved slice must never be silently dropped.
     income_before_nci = metric == "income" and bool(BEFORE_NCI.search(question))
     qualifiers = BEFORE_NCI.sub("", question) if income_before_nci else question
-    qualified = bool(
+    if region_span:
+        qualifiers = qualifiers[:region_span[0]] + qualifiers[region_span[1]:]
+    qualified = unresolved_scope or bool(
         re.search(
             r"来自|城市|市的|地区|客户|分配给|地域|仅限|品牌|单一国家|\b(?:city of|customer-specific)\b",
             qualifiers,
@@ -371,6 +416,7 @@ def lookup_request(question, *, issuer=""):
         revenue_line,
         income_before_nci,
         outlook_version(question) if guidance else "",
+        revenue_scope=revenue_scope,
     )
 
 
@@ -533,7 +579,7 @@ def prose_outlook_rows(page):
         ):
             in_outlook, heading, subperiod = False, "", None
             continue
-        if in_outlook and re.fullmatch(r"(?:Q[1-4]|(?:first|second|third|fourth) quarter|full[- ]year|FY)\s+20\d{2}", line, re.I):
+        if in_outlook and re.fullmatch(r"(?:Q[1-4]|(?:first|second|third|fourth) quarter|full[- ]year|FY)\s+(?:FY\s+)?20\d{2}", line, re.I):
             heading, subperiod = line, (int(line[-4:]), qnum(line))
             continue
         if (
@@ -560,7 +606,7 @@ def prose_outlook_rows(page):
             continue
         # A wrapped range is still one contiguous quotation on this physical page.
         quote = line
-        m = prose_range(quote)
+        m = prose_range(quote) or OUTLOOK_ROW_RANGE.fullmatch(quote)
         if not m and i + 1 < len(lines) and "$" in line and not re.match(r"[•◦▪●*]", lines[i + 1]):
             quote = line + "\n" + lines[i + 1]
             m = prose_range(quote)
@@ -633,7 +679,6 @@ RECON_HEADING = re.compile(r"^RECONCILIATION OF\b", re.I)
 RECON_UNIT = re.compile(
     r"\((?:amounts |dollars )?in (?:millions|billions|thousands)(?:,? except (?:for )?per share (?:data|amounts))?\)(?:\(\d+\))*", re.I
 )
-FOREIGN_UNIT = re.compile(r"(?<![A-Za-z])(?:C|CA|A|HK|NT|S)\$|\b(?:CAD|AUD|HKD|TWD|SGD|EUR)\b")
 
 
 @dataclass
@@ -683,7 +728,7 @@ def reconciliation_totals(pages):
             compact(" ".join(lines[max(0,i-2):i])),re.I)), "")
         scales = {match[1].lower() for match in SCALE.finditer(page["text"])}
         clean = bool(blocks and lines and RECON_HEADING.search(lines[0])
-                     and not FOREIGN_UNIT.search(page["text"]) and len(scales)<=1)
+                     and not FOREIGN_CURRENCY.search(page["text"]) and len(scales)<=1)
         applicable = ""
         unit_page = page["number"]
         if clean and schedule_unit and len(set(explicit_units)) == 1:
@@ -854,6 +899,22 @@ def column_labels(row, release_q):
     grid = grid_columns(header)
     if grid:
         return grid if len(grid) == w else []
+    # Normalize explicit fiscal column tokens only in the lookup copy. Original
+    # headers remain intact in citations. Never borrow full years from prose when
+    # the final column line identifies its own quarters and fiscal years.
+    preceding, sep, last_line = header.rpartition("\n")
+    if FISCAL_COLUMN.search(last_line):
+        def expand_fiscal(match):
+            year = match[2]
+            if len(year) == 2:
+                context_years = {y for y in YEAR.findall(preceding) if y.endswith(year)}
+                year = context_years.pop() if len(context_years) == 1 else "20" + year
+            return f"{match[1]} {year}"
+
+        last_line = FISCAL_COLUMN.sub(expand_fiscal, last_line)
+        if len(SLOTS.findall(last_line)) < w:
+            return []
+        header = preceding + sep + last_line
     # Summary tables with one amount and a variance column often follow narrative
     # text that mentions earlier fiscal years. Those years are not column labels.
     lines = header.splitlines()
@@ -992,6 +1053,9 @@ def resolve_sources(pages, req, rows=None, *, cited_cash_flow=False, calendar_ye
     """Produce eligible original cells. A model can select an ID, never supply an amount."""
     if req.qualified:
         return []
+    if req.revenue_scope or req.metric in {"operating_cash_flow", "investing_cash_flow"}:
+        # Require a dated and correctly scoped statement rather than a matching line in isolation.
+        return []
     if req.guidance and req.quarter is None and req.metric in {"revpar", "ebitda"}:
         revised = revised_annual_cells(pages, req)
         if revised or req.outlook_version == "prior":
@@ -1124,9 +1188,8 @@ def resolve_sources(pages, req, rows=None, *, cited_cash_flow=False, calendar_ye
                 continue
             scale = SCALE.search(compact(row.header)) or SCALE.search(row.unit_quote)
             count_metric = req.metric in {"booked_count", "room_nights"}
-            if (not row.dollars and not count_metric) or re.search(
-                r"(?<![A-Za-z])(?:C|CA|A|HK|NT|S)\$|\b(?:CAD|AUD|HKD|TWD|SGD|EUR)\b",
-                " ".join((row.header, row.line, row.unit_quote)),
+            if (not row.dollars and not count_metric) or FOREIGN_CURRENCY.search(
+                " ".join((row.header, row.line, row.unit_quote))
             ):
                 continue
             if count_metric and any("$" in value for value in raw):

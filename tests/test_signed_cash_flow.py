@@ -29,7 +29,7 @@ def run(monkeypatch, draft, table=TABLE, quote=None):
     monkeypatch.setattr(reader, "select_json", AsyncMock(return_value=selection))
     tools = []
     answer, state, refs = asyncio.run(
-        reader.from_document(None, {}, pages, QUESTION, {}, tools, [], [])
+        reader.from_document(None, {}, pages, QUESTION, {"model": "mock-reader"}, tools, [], [])
     )
     return state, refs, tools[-1]
 

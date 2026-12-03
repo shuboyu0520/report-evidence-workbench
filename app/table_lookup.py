@@ -25,6 +25,12 @@ FULL_DATE_COLUMNS = re.compile(rf"(?:{MONTH_DAY}(?:19|20)\d{{2}}\s*){{2,}}", re.
 CELL = r"(?:\(\s*\d[\d,]*(?:\.\d+)?\s*\)|-?\d[\d,]*(?:\.\d+)?|[—–-])"
 CELL_SUFFIX = re.compile(rf"(?P<values>(?:\s+(?:\$\s*)?{CELL})+)\s*$")
 SCALE = re.compile(r"\b(?:in |amounts in |dollars in )(millions|thousands|billions)\b", re.I)
+FOREIGN_CURRENCY = re.compile(
+    r"(?<![A-Za-z])(?:CA?|AU?|HK|NT|NZ|SG?)\$|[€£¥￥]|"
+    r"\b(?:CAD|AUD|HKD|TWD|NZD|SGD|EUR|GBP|CNY|RMB|JPY|euros?|pounds sterling|"
+    r"(?:Canadian|Australian|Hong Kong|Taiwan|Singapore|New Zealand) dollars?)\b",
+    re.I,
+)
 USD = re.compile(
     r"(?:translat\w* (?:the )?financial statements of [^.]{1,90}?from (?:their |the )?local currencies into|"
     r"reporting currency (?:is|was)|(?:translat\w*|present\w*|report\w*|express\w*|remeasur\w*)"
