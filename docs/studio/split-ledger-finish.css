@@ -1,0 +1,177 @@
+/* SplitAgent's receipt and register surfaces. All selectors stay within the ledger. */
+html:has(body.split) {background: #f8f5ed}
+body.split {
+  --ink: #23392d;
+  --dim: #58695d;
+  --hair: #d9d9c8;
+  --paper: #fffdf7;
+  --ground: #f8f5ed;
+  --accent: #275c43;
+  --wash: #e6eddf;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  background: var(--ground);
+}
+.split .mast {background: var(--ground); border-color: var(--hair)}
+.split .mast-in, .split .ledger-wrap {
+  max-width: 1168px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 52px);
+}
+.split .mast-in {min-height: 63px; gap: clamp(20px, 4vw, 54px)}
+.split .brand-stamp {background: #244d39; border-radius: 8px; transform: none}
+.split .brand-stamp::before {background: #eec89a}
+.split .brand-stamp::after {background: #e0ead5}
+.split .wordmark {font-size: 1.38rem; letter-spacing: -.045em}
+.split .workspaces {gap: 25px}
+.split .workspaces a, .split .ledger-nav a {color: var(--dim)}
+.split .workspaces a:hover, .split .ledger-nav a:hover {color: var(--accent)}
+.split .install-button {background: transparent; color: var(--ink); border-color: #bfc6b6; border-radius: 7px}
+.split .ledger-wrap {padding-top: clamp(21px, 3.4vw, 43px)}
+.split .book-heading, .split .ledger-heading {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  margin: 0 0 20px;
+}
+.split #wallet-title {margin: 0; font-size: clamp(1.95rem, 3.2vw, 2.85rem); line-height: 1.12; font-weight: 750; letter-spacing: -.055em}
+.split .device-note {color: var(--dim); display: inline-flex; align-items: center; gap: 7px; font-size: .81rem}
+.split .device-note::before {content: ""; width: 6px; height: 6px; border-radius: 50%; background: #718b61}
+.split .receipt-layout {
+  display: grid; grid-template-columns: minmax(255px, .85fr) minmax(0, 1.65fr);
+  grid-template-areas: "slip compose" "balance ledger"; gap: 34px clamp(25px, 4.2vw, 58px);
+  margin-top: 0; align-items: start;
+}
+.split .account-slip, .split .ledger-totals {
+  background: #214737; color: #fcfaf0; border-radius: 12px; position: relative; isolation: isolate;
+}
+.split .account-slip {
+  grid-area: slip; padding: 20px 24px 11px; display: flex; flex-direction: column;
+  background-image: radial-gradient(ellipse at 100% 0%, #315940 0%, transparent 67%);
+}
+.split .account-slip::after {
+  content: ""; position: absolute; z-index: -1; width: 100%; height: 6px; bottom: -3px; left: 0;
+  background: radial-gradient(circle at 6px 6px, var(--ground) 3.5px, transparent 3.8px) left bottom / 12px 6px repeat-x;
+}
+.split .slip-mark {
+  position: absolute; z-index: -1; right: 31px; top: 78px; width: 34px; height: 43px;
+  transform: rotate(11deg); border: 1px solid #698771; border-radius: 3px; opacity: .55;
+  background: repeating-linear-gradient(to bottom, #84a18a 0 1px, transparent 1px 6px) 6px 9px / 20px 15px no-repeat;
+}
+.split .slip-mark::before {
+  content: ""; position: absolute; z-index: -1; inset: 3px -5px -5px 3px;
+  border-right: 1px solid #78967d; border-bottom: 1px solid #78967d; border-radius: 3px;
+}
+.split .slip-head {display: flex; align-items: center; justify-content: space-between; gap: 9px}
+.split .slip-head h2 {margin: 0; color: #e4eddf; font-size: .95rem; font-weight: 600}
+.split .sample-title, .split .settlement-preview {display: none}
+.split .settlement-empty {display: none; margin: 0; color: var(--dim); font-size: .86rem}
+.split:has(#ledger > .hint:only-child) .settlement-empty {display: block}
+.split:has(#ledger > .hint:only-child) .settlement-empty + #settlement {display: none}
+.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .sample-title {display: inline}
+.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .account-title {display: none}
+.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .settlement-preview {display: block}
+.split .settlement-preview summary {min-height: 38px; padding: 9px 0 4px; color: var(--accent); width: fit-content}
+.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .settlement-preview:not([open]) + #settlement {display: none}
+.split .receipt-layout .ledger-entry:has(.copy-example) > .ledger-row .avatar {font-size: 0; color: #627154; background: #e8ecdd}
+.split .receipt-layout .ledger-entry:has(.copy-example) > .ledger-row .avatar::after {content: "≡"; font-size: 1.15rem}
+.split .receipt-layout .ledger-entry:has(.copy-example):not([open]) > .ledger-row .row-copy small {display: none}
+.split .receipt-layout .ledger-entry:has(.copy-example):not([open]) > .ledger-row .row-copy::after {content: "示例账单"; display: block; color: var(--dim); font-size: .79rem; margin-top: 2px}
+.split .currency-control select {
+  border: 1px solid #75907d; background: #264c3b; color: #f4f6eb; padding: 3px 6px;
+  min-height: 34px; border-radius: 6px; font-size: .84rem; font-weight: 600; color-scheme: dark;
+}
+.split .account-slip .trip-total, .split .ledger-totals .trip-total {
+  display: block; font: 580 clamp(2.3rem, 3.9vw, 3.45rem)/1.18 "Segoe UI", "Microsoft YaHei", sans-serif;
+  letter-spacing: -.055em; font-variant-numeric: tabular-nums; color: #fff8df; overflow-wrap: anywhere;
+}
+.split .account-slip .trip-total {margin: 14px 0 3px}
+.split .trip-total i {font-size: .32em; font-style: normal; margin-right: 5px; letter-spacing: .02em; color: #d4decf}
+.split .account-slip .entry-count {color: #d9e3d3; font-size: .82rem; margin: 1px 0 13px; padding: 0; border: 0}
+.split .slip-foot {border-top: 1px dashed #819482; display: flex; margin-top: auto}
+.split .sample-switch {display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: #f0f3e6; min-height: 37px; font-size: .84rem}
+.split .sample-switch input {width: 15px; height: 15px; margin: 0; accent-color: #dbeab8}
+.split .receipt-layout .workspace-card {
+  min-width: 0; padding: 0; border: 0; box-shadow: none; border-radius: 0; background: transparent;
+}
+.split .receipt-layout .section-head {margin: 0 0 13px; min-height: 35px}
+.split .section-head h2 {font-size: clamp(1.19rem, 1.6vw, 1.43rem); line-height: 1.3; font-weight: 720; letter-spacing: -.035em}
+.split .runtime {font-size: .76rem; color: var(--dim)}
+.split .runtime::before {background: #849573}
+.split .receipt-layout #compose {
+  border: 1px solid #c4cabb; background: var(--paper); border-radius: 11px; padding: 1px 13px 0;
+}
+.split .receipt-layout #compose:focus-within {border-color: #63856c}
+.split .receipt-layout #expense-text {
+  display: block; width: 100%; border: none; background: transparent; border-radius: 5px;
+  margin: 6px 0 0; min-height: 65px; padding: 9px 1px; resize: vertical; line-height: 1.55;
+}
+.split .receipt-layout #expense-text::placeholder {color: #617064}
+.split .compose-actions {display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding-bottom: 10px}
+.split .compose-actions .intake-actions {display: flex; gap: 5px; flex-wrap: wrap; margin: 0}
+.split .compose-actions .intake-actions button {
+  background: transparent; color: var(--accent); border: 1px solid transparent; padding: 4px 9px; gap: 8px;
+  min-height: 40px; border-radius: 6px; font-size: .9rem; font-weight: 650;
+}
+.split .compose-actions .intake-actions button:hover {background: var(--wash)}
+.split .compose-actions .intake-actions button:first-child {background: #e8eedf; border-color: #dbe3d1}
+.split .compose-actions .entry-actions {margin: 0}
+.split .compose-actions .entry-actions .primary {background: var(--accent); border-color: var(--accent); min-height: 40px; padding: 6px 15px}
+.split .compose-tools {border-top: 1px solid #e2e2d5; display: flex; gap: 12px; align-items: start; justify-content: space-between}
+.split .example-menu {flex: 1; min-width: 0}
+.split .example-menu summary, .split .compose-tools #manual {
+  min-height: 37px; color: var(--dim); font-size: .83rem; font-weight: 550; line-height: 1.5;
+}
+.split .example-menu summary {width: fit-content; padding: 9px 0 6px}
+.split .compose-tools #manual {background: transparent; padding: 5px 0; border: 0; flex: none}
+.split .example-menu .example-list {margin: 0 0 9px}
+.split .example-menu .example-option {background: var(--ground); color: var(--ink); border-color: var(--hair)}
+.split .receipt-layout .summary-card, .split .receipt-layout .ledger-card {border-top: 2px solid #b0bdab; padding-top: 15px}
+.split .settlement-box {background: #edeedf; border-radius: 6px; padding: 9px 13px 10px; margin-top: 0; border-left: 3px solid #8b9364}
+.split .settlement-box h3 {font-size: .82rem; color: #586347; font-weight: 600; margin: 0 0 4px}
+.split #settlement {color: var(--ink); font-weight: 560; line-height: 1.5; font-variant-numeric: tabular-nums}
+.split .balance-disclosure {border-bottom: 1px solid var(--hair); margin-top: 10px}
+.split .balance-disclosure > summary {padding-block: 10px; color: var(--dim); font-size: .86rem; cursor: pointer}
+.split .balance-disclosure .crew {color: var(--dim); padding-bottom: 6px}
+.split .balance-row .credit, .split .balance-row .debit, .split .ledger-row .amt {margin-left: auto; text-align: right}
+.split .ledger-card .ledger-row {min-height: 59px; padding-inline: 0}
+.split .ledger-card .row-copy strong {color: var(--ink)}
+.split .ledger-card .row-copy small {color: var(--dim)}
+.split .receipt-layout #ledger > .hint:only-child {
+  display: flex; align-items: center; gap: 13px; margin: 0; padding: 15px 0;
+  border-bottom: 1px solid var(--hair); min-height: 68px; color: var(--dim);
+}
+.split .receipt-layout #ledger > .hint:only-child::before {
+  content: ""; flex: none; width: 22px; height: 27px; margin-inline: 5px;
+  border: 1px solid #92a189; border-radius: 2px;
+  background: linear-gradient(#a5b29b,#a5b29b) 4px 6px/13px 1px,
+    linear-gradient(#a5b29b,#a5b29b) 4px 11px/10px 1px, linear-gradient(#a5b29b,#a5b29b) 4px 16px/13px 1px, #f0f1e8;
+  background-repeat: no-repeat;
+}
+.split .currency-unit, .split .trip-total, .split .ledger-card .amt {font-variant-numeric: tabular-nums}
+.split .manage-members {border-color: var(--hair); background: transparent; color: var(--accent)}
+.split .receipt {background: #fffaf0; border-color: #d5d5c4; border-top-color: #718265}
+.split .ledger-footer {border-top: 1px solid var(--hair); margin-top: clamp(25px,4vw,45px); padding-top: 5px}
+.split :is(a,button,input,textarea,select,summary):focus-visible {outline: 2px solid #37705c; outline-offset: 3px}
+.split .account-slip :is(input,select):focus-visible {outline-color: #f1d593}
+@media(max-width:780px) {
+  .split .receipt-layout {grid-template-columns: minmax(205px,.82fr) minmax(0,1.55fr); gap: 25px 20px}
+  .split .account-slip {padding-inline: 17px}
+}
+@media(max-width:660px) {
+  .split .mast-in {min-height: 51px}
+  .split .ledger-wrap {padding-top: 18px; padding-bottom: calc(65px + env(safe-area-inset-bottom))}
+  .split .book-heading {margin-bottom: 14px}
+  .split .receipt-layout {grid-template-columns: minmax(0,1fr); grid-template-areas: "slip" "compose" "ledger" "balance"; gap: 20px}
+  .split .account-slip {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 13px 17px 9px}
+  .split .slip-head {grid-column: 1/-1}
+  .split .slip-mark {top: 58px; right: 27px; height: 25px; width: 23px; background-size: 11px 8px}
+  .split .account-slip .trip-total {grid-column: 1/-1; margin-top: 4px; font-size: clamp(2.2rem,8vw,2.6rem)}
+  .split .account-slip .entry-count {margin: 0; padding: 4px 0}
+  .split .slip-foot {border: 0; justify-self: end; margin: 0}
+  .split .sample-switch {min-height: 40px; font-size: .79rem}
+  .split .compose-actions .intake-actions button, .split .compose-actions .entry-actions .primary, .split .compose-tools #manual {min-height: 44px}
+  .split .example-menu summary, .split .balance-disclosure > summary {min-height: 44px}
+  .split .receipt-layout .section-head {margin-bottom: 8px}
+  .split .app-bar {background: #fffdf7; border-top-color: var(--hair)}
+}
+@media(max-width:359px) {
+  .split .ledger-wrap, .split .mast-in {padding-inline: 13px}
+  .split .compose-actions .intake-actions button {padding-inline: 5px}
+  .split .compose-actions .entry-actions .primary {padding-inline: 9px}
+}

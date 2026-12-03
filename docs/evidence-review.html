@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="studio-runtime" content="device">
-  <meta name="theme-color" content="#f2f4f7">
+  <meta name="theme-color" content="#173c32">
   <title>财报查证</title>
   <link rel="manifest" href="studio/reports.webmanifest">
   <link rel="apple-touch-icon" href="studio/reports-180.png">
@@ -28,17 +28,34 @@
 <body class="finance-workbench">
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="evidence-review.html"><span class="brand-mark" aria-hidden="true">▤</span> 财报查证</a>
+      <a class="brand" href="evidence-review.html"><span class="brand-mark" aria-hidden="true"><i></i></span> 财报查证</a>
       <span id="report-runtime"></span>
     </div>
   </header>
   <main class="shell">
-    <header class="intro">
-      <h1>查财报，看原文</h1>
-      <p>写下你要核对的问题，附上财报或截图。</p>
-    </header>
     <noscript><p>请启用 JavaScript 后使用财报问答。</p></noscript>
+    <section id="daily-brief" class="daily-brief" aria-labelledby="daily-title">
+      <header class="daily-heading">
+        <div><h1 id="daily-title">每日财经选题</h1><span id="daily-edition"></span></div>
+        <a class="question-shortcut" href="#report-question">直接提问 <span aria-hidden="true">↓</span></a>
+      </header>
+      <p id="daily-status" class="help" role="status">正在读取最新一期…</p>
+      <fieldset id="daily-controls" hidden>
+        <legend class="sr-only">选择问题填入提问框</legend>
+        <ul id="daily-list"></ul>
+      </fieldset>
+      <div id="daily-sources" class="daily-sources" hidden>
+        <a href="https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/" target="_blank" rel="noopener noreferrer">香港金管局新闻稿 ↗</a>
+        <a href="https://www.federalreserve.gov/newsevents/pressreleases.htm" target="_blank" rel="noopener noreferrer">美联储新闻稿 ↗</a>
+        <button id="daily-retry" type="button" class="text-button" hidden>重新加载</button>
+      </div>
+    </section>
     <form id="report-form" class="workspace">
+      <div class="question-column">
+      <header class="intro">
+        <h2>查财报，看原文</h2>
+        <p>写下你要核对的问题，附上财报或截图。</p>
+      </header>
       <section class="writing-sheet" id="report-question-panel" aria-label="财报问题">
         <label class="sr-only" for="report-question">财报问题</label>
         <textarea id="report-question" rows="2" maxlength="800" required placeholder="这家公司第三季度的营收是多少？"></textarea>
@@ -51,22 +68,6 @@
         </div>
         <p id="report-source-status" class="help" role="status"></p>
         <p id="report-ask-status" class="help" role="status"></p>
-        <button type="button" id="report-example" class="report-example">
-          <span>试用公开财报</span> 查 Alphabet 2024 年营业收入 <span aria-hidden="true">↗</span>
-        </button>
-        <div id="report-source" class="source-chip" hidden>
-          <p><strong id="report-source-name"></strong><span id="report-source-meta"></span>
-            <a id="report-source-image" target="_blank" rel="noopener noreferrer" hidden>打开原图</a></p>
-          <button id="report-remove" type="button" class="text-button">移除</button>
-        </div>
-        <details id="report-source-fields" hidden>
-          <summary>编辑资料信息</summary>
-          <div class="metadata">
-            <label>公司或资料名称<input id="report-company" maxlength="100"></label>
-            <label>报告期 <span>选填</span><input id="report-period" maxlength="60" placeholder="如 2025 年度"></label>
-            <label id="report-published-field" hidden>发布日期 <span>选填</span><input type="date" id="report-published"></label>
-          </div>
-        </details>
       </section>
       <details class="question-tools">
         <summary>提问辅助与文件说明</summary>
@@ -95,29 +96,40 @@
           <button id="report-ocr-cancel" type="button" class="text-button">取消</button>
         </div>
       </div>
+      </div>
+      <div class="source-column">
+        <div class="public-report">
+          <h2>公开财报</h2>
+          <a class="report-cover" href="https://s206.q4cdn.com/479360582/files/doc_financials/2024/q4/2024q4-alphabet-earnings-release.pdf#page=5" target="_blank" rel="noopener noreferrer" aria-label="打开 Alphabet 2024 财年业绩公告，合并利润表原文第 5 页">
+            <span class="report-cover-leaf">
+              <span class="report-cover-title"><span lang="en">Alphabet</span><span>财年业绩公告</span></span>
+              <span class="cover-year">2024</span>
+              <span class="report-original">合并利润表 · 原文第 5 页 <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+          <button type="button" id="report-example" class="report-example"><span>试用公开财报</span><span>查 2024 年营业收入 <span aria-hidden="true">→</span></span></button>
+        </div>
+        <div id="report-source" class="source-chip" hidden>
+          <p><strong id="report-source-name"></strong><span id="report-source-meta"></span>
+            <a id="report-source-image" target="_blank" rel="noopener noreferrer" hidden>打开原图</a></p>
+          <button id="report-remove" type="button" class="text-button">移除</button>
+        </div>
+        <details id="report-source-fields" hidden>
+          <summary>编辑资料信息</summary>
+          <div class="metadata">
+            <label>公司或资料名称<input id="report-company" maxlength="100"></label>
+            <label>报告期 <span>选填</span><input id="report-period" maxlength="60" placeholder="如 2025 年度"></label>
+            <label id="report-published-field" hidden>发布日期 <span>选填</span><input type="date" id="report-published"></label>
+          </div>
+        </details>
       <section id="report-answer-card" class="answer-card" aria-labelledby="answer-title" hidden>
         <div class="section-head"><h2 id="answer-title" tabindex="-1">答案</h2><button id="report-copy" type="button" class="text-button" hidden>复制答案和出处</button></div>
         <p id="report-copy-status" class="help" role="status"></p>
         <article id="report-answer" aria-live="polite" hidden></article>
         <div id="report-evidence" class="evidence" hidden><h3 id="report-evidence-title">原文引用</h3><div id="report-citations"></div></div>
       </section>
-    </form>
-    <section id="daily-brief" class="daily-brief" aria-labelledby="daily-title">
-      <header class="daily-heading">
-        <h2 id="daily-title">每日选题</h2>
-        <span id="daily-edition"></span>
-      </header>
-      <p id="daily-status" class="help" role="status">正在读取最新一期…</p>
-      <fieldset id="daily-controls" hidden>
-        <legend class="sr-only">选择问题填入提问框</legend>
-        <ul id="daily-list"></ul>
-      </fieldset>
-      <div id="daily-sources" class="daily-sources" hidden>
-        <a href="https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/" target="_blank" rel="noopener noreferrer">香港金管局新闻稿 ↗</a>
-        <a href="https://www.federalreserve.gov/newsevents/pressreleases.htm" target="_blank" rel="noopener noreferrer">美联储新闻稿 ↗</a>
-        <button id="daily-retry" type="button" class="text-button" hidden>重新加载</button>
       </div>
-    </section>
+    </form>
   </main>
 </body>
 </html>

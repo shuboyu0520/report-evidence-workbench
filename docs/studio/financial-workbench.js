@@ -44,11 +44,6 @@
   function startDailyBrief() {
     const sources = $('daily-sources');
     const retry = $('daily-retry');
-    if (!service) {
-      say('daily-status', '每日选题由本机服务更新。也可以直接查看最新官方新闻稿。');
-      sources.hidden = false;
-      return;
-    }
     const editionDay = new Intl.DateTimeFormat('sv-SE', {
       timeZone:'Australia/Sydney', year:'numeric', month:'2-digit', day:'2-digit',
     });
@@ -56,6 +51,42 @@
     let attemptedDate = '';
     let nextAttempt = 0;
     let loading = false;
+
+    async function readEdition(url, timeout) {
+      const response = await fetch(url, {
+        cache:'no-store', credentials:'omit', signal:AbortSignal.timeout(timeout),
+      });
+      if (!response.ok) throw Error('daily feed unavailable');
+      return response.json();
+    }
+
+    async function publicEdition(today) {
+      const key = 'finance-public-edition-v1';
+      const acceptable = data => data && ['fresh','stale'].includes(data.status) &&
+        /^\d{4}-\d\d-\d\d$/.test(data.date) && data.date <= today &&
+        Array.isArray(data.items) && data.items.length > 0 && data.items.length <= 3 &&
+        data.items.every(item => typeof item?.question === 'string' && item.question.trim() &&
+          typeof item.title === 'string' && item.title.trim() && item.source &&
+          /^https:\/\/(?:www\.hkma\.gov\.hk\/gb_chi\/news-and-media\/press-releases\/|www\.federalreserve\.gov\/newsevents\/pressreleases\/)/.test(item.url) &&
+          Number.isFinite(Date.parse(item.published_at)));
+      let best;
+      try {
+        const cached = JSON.parse(localStorage.getItem(key));
+        if (acceptable(cached)) best = cached;
+      } catch { /* Private browsing can disable storage. */ }
+      const bundled = new URL('studio/finance-daily.json', document.baseURI);
+      const live = 'https://raw.githubusercontent.com/shuboyu0520/report-evidence-workbench/finance-daily/edition.json';
+      for (const url of [bundled, live]) {
+        if (best?.date === today) break;
+        try {
+          const data = await readEdition(url, 6500);
+          if (acceptable(data) && (!best || data.date >= best.date)) best = data;
+        } catch { /* Keep the newest available dated edition. */ }
+      }
+      if (!best) throw Error('no public edition available');
+      try { localStorage.setItem(key, JSON.stringify(best)); } catch { /* Storage is optional. */ }
+      return best;
+    }
 
     function fillQuestion(question) {
       const input = $('report-question');
@@ -107,11 +138,7 @@
       retry.disabled = true;
       if (displayedDate && displayedDate !== today) say('daily-status', '正在获取新一期，以下为上期选题。');
       try {
-        const response = await fetch('/api/finance/daily', {
-          cache:'no-store', credentials:'omit', signal:AbortSignal.timeout(65000),
-        });
-        if (!response.ok) throw Error('daily feed unavailable');
-        const data = await response.json();
+        const data = service ? await readEdition('/api/finance/daily', 65000) : await publicEdition(today);
         if (!['fresh','stale'].includes(data.status) || !/^\d{4}-\d\d-\d\d$/.test(data.date) || !Array.isArray(data.items)) {
           throw Error('invalid daily edition');
         }

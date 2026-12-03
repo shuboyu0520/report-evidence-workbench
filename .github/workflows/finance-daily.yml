@@ -1,0 +1,73 @@
+name: Public finance edition
+
+on:
+  schedule:
+    # 01:17 AEST / 02:17 AEDT, after the Sydney calendar date changes.
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/finance-daily.yml"
+      - "scripts/build_public_finance_daily.py"
+      - "app/finance_daily.py"
+      - "app/finance_questions.py"
+      - "app/finance_sources.py"
+
+permissions: {}
+
+concurrency:
+  group: public-finance-edition
+  cancel-in-progress: false
+
+jobs:
+  edition:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked app dependencies
+        run: |
+          python -m pip install uv
+          uv sync --frozen --no-dev
+      - name: Fetch official releases and generate today's questions
+        run: uv run --frozen --no-dev python -m scripts.build_public_finance_daily "$RUNNER_TEMP/edition.json"
+      - name: Update only the finance-daily branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          ref=refs/heads/finance-daily
+          export GIT_INDEX_FILE="$RUNNER_TEMP/finance-daily.index"
+          previous=()
+          if git ls-remote --exit-code --heads origin "$ref" > /dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            parent=$(git rev-parse FETCH_HEAD)
+            git read-tree "$parent"
+            previous=(-p "$parent")
+          else
+            result=$?
+            if [[ "$result" != 2 ]]; then exit "$result"; fi
+            git read-tree --empty
+          fi
+          blob=$(git hash-object -w -- "$RUNNER_TEMP/edition.json")
+          git update-index --add --cacheinfo "100644,$blob,edition.json"
+          tree=$(git write-tree)
+          if [[ -n "${parent:-}" && "$tree" = "$(git rev-parse "$parent^{tree}")" ]]; then
+            echo "The public edition is already current."
+            exit 0
+          fi
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" "${previous[@]}" -m "Update public finance edition")
+          git push origin "$commit:$ref"

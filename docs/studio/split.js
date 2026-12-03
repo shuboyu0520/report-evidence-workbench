@@ -633,7 +633,7 @@
       summary.push('票面金额 '+changes.currency+' '+changes.amount);
     }
     if(!current.description && fields.description) changes.description=fields.description;
-    if(!Object.keys(changes).length) return {heading,text:current.split_mode==='items'?'请在各项明细下面勾选参与的人，勾好后就能试算每人应付给垫付人的金额。':'还缺少可确认的信息。可以告诉我「小周垫付，小林和小陈均分」，或在当前账单选择成员。'};
+    if(!Object.keys(changes).length) return {heading,text:current.split_mode==='items'?'请在各项明细下面勾选参与的人，勾好后就能试算每人应付给垫付人的金额。':'请补充谁垫付、哪些人参与分摊，或在当前账单中选择成员。'};
     return {heading,text:summary.join('\n'),actionLabel:'应用到当前账单',action:()=>{
       if(!draft||draft.id!==key||committing)return;
       const data=readForm();
@@ -835,7 +835,7 @@
   $('member-form').onsubmit=e=>{e.preventDefault();changeMember(null,{name:$('member-name').value});};
   $('currency-view').onchange=renderLedger;
   const sampleKey='split-studio-show-samples';
-  try {$('show-samples').checked=localStorage.getItem(sampleKey)!=='false';}catch{}
+  try {$('show-samples').checked=localStorage.getItem(sampleKey)==='true';}catch{}
   $('show-samples').onchange=()=>{
     try {localStorage.setItem(sampleKey,String($('show-samples').checked));}catch{}
     renderLedger();

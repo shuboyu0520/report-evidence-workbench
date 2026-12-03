@@ -4,11 +4,14 @@ const SplitDevice = (() => {
   function db() {
     if (!opening) opening=new Promise((resolve,reject)=>{
       const req=indexedDB.open('split-studio-v1',2);
-      req.onupgradeneeded=()=>{
+      req.onupgradeneeded=event=>{
         const db=req.result;
         if (!db.objectStoreNames.contains('entries')) db.createObjectStore('entries',{keyPath:'id'});
         const members=db.createObjectStore('members',{keyPath:'id',autoIncrement:true});
-        for (const m of SplitTools.members) members.add({...m,active:true,version:1});
+        for (const [index, member] of SplitTools.members.entries()) {
+          const name = event.oldVersion === 0 ? '成员' + (index + 1) : member.name;
+          members.add({...member,name,active:true,version:1});
+        }
         db.createObjectStore('drafts');
       };
       req.onsuccess=()=>{

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="studio-runtime" content="device">
-  <meta name="theme-color" content="#173d33">
+  <meta name="theme-color" content="#f8f5ed">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>SplitAgent · 小组账本</title>
   <link rel="manifest" href="studio/split.webmanifest">
@@ -12,6 +12,7 @@
   <link rel="icon" href="studio/split-192.png">
   <link rel="stylesheet" href="studio/ui.css">
   <link rel="stylesheet" href="studio/split-ledger.css">
+  <link rel="stylesheet" href="studio/split-ledger-finish.css">
   <script defer src="studio/common.js"></script>
   <script defer src="studio/split-tools.js"></script>
   <script defer src="studio/split-store.js"></script>
@@ -24,62 +25,55 @@
   <header class="mast">
     <div class="mast-in">
       <a class="wordmark" href="splitagent.html" aria-label="SplitAgent 小组账本首页"><span class="brand-stamp" aria-hidden="true"></span>SplitAgent</a>
-      <nav class="workspaces" aria-label="切换工作台">
-        <a href="splitagent.html" aria-current="page">分账账本</a>
-        <a href="evidence-review.html">财报复核</a>
+      <nav class="workspaces" aria-label="账本导航">
+        <a href="#new-title">记一笔</a>
+        <a href="#ledger-title">账单明细</a>
+        <a href="#balances-title">结算</a>
       </nav>
       <a class="repo-link" href="https://github.com/shuboyu0520/report-evidence-workbench">GitHub <span aria-hidden="true">↗</span></a>
       <button class="install-button" type="button" id="install-app" aria-haspopup="dialog">安装 App</button>
     </div>
   </header>
   <main class="ledger-wrap">
-    <section class="group-ticket" aria-labelledby="wallet-title">
-      <div class="trip-cover">
-        <img class="coast-photo" src="studio/weekend-coast.webp" alt="" fetchpriority="high">
-        <div class="trip-copy">
-          <span class="book-location" id="storage-mode">此设备上的账本</span>
-          <h1 id="wallet-title">小组账本</h1>
-          <div class="crew"><span class="crew-faces" id="crew-faces" aria-hidden="true"></span><span id="crew-names"></span></div>
-        </div>
-      </div>
-      <div class="ticket-stub">
-        <div class="stub-head"><span>小组总支出</span>
+    <header class="book-heading">
+      <h1 id="wallet-title">小组账本</h1>
+      <span class="device-note" id="storage-mode">此设备上的账本</span>
+    </header>
+    <noscript><p>请启用 JavaScript 以创建草稿或查看账本。</p></noscript>
+    <div class="ledger-grid receipt-layout">
+      <section class="account-slip" aria-labelledby="total-title">
+        <span class="slip-mark" aria-hidden="true"></span>
+        <div class="slip-head">
+          <h2 id="total-title"><span class="account-title">小组总支出</span><span class="sample-title">示例账单合计</span></h2>
           <label class="currency-control"><span class="sr-only">查看币种</span><select id="currency-view" aria-label="查看币种"><option>AUD</option><option>CNY</option><option>USD</option></select></label>
         </div>
         <strong class="trip-total" id="total">—</strong>
         <span class="entry-count" id="entry-count"></span>
-      </div>
-    </section>
-    <noscript><p>请启用 JavaScript 以创建草稿或查看账本。</p></noscript>
-    <div class="ledger-grid">
+        <div class="slip-foot"><label class="sample-switch"><input id="show-samples" type="checkbox">计入示例账单</label></div>
+      </section>
       <section class="workspace-card composer" aria-labelledby="new-title">
         <div class="section-head">
-          <h2 id="new-title"><span class="entry-glyph" aria-hidden="true">＋</span>记一笔</h2>
+          <h2 id="new-title">记一笔</h2>
           <span class="runtime" id="engine">设备规则提取</span>
         </div>
-        <div class="intake-actions">
-          <button type="button" id="open-receipt" aria-haspopup="dialog">
-            <span class="intake-icon camera-icon" aria-hidden="true"></span>
-            拍照读账单
-          </button>
-          <button type="button" id="open-assistant" aria-haspopup="dialog">
-            <span class="intake-icon assistant-icon" aria-hidden="true"></span>
-            AI 助手
-          </button>
-        </div>
         <form id="compose">
-          <label class="field" for="expense-text">这笔钱怎么分？</label>
-          <textarea id="expense-text" rows="2" maxlength="600" required placeholder="例如：小林垫付晚餐 200 澳元，小林承担 60%，小周承担 40%。"></textarea>
-          <div class="example-list" aria-label="填入示例">
-            <span class="examples-label">填入示例</span>
+          <label class="sr-only" for="expense-text">谁垫付，多少钱，怎么分？</label>
+          <textarea id="expense-text" rows="2" maxlength="600" required placeholder="写下谁垫付、花了多少钱，以及这笔费用怎么分。"></textarea>
+          <div class="compose-actions">
+            <div class="intake-actions">
+              <button type="button" id="open-receipt" aria-haspopup="dialog"><span class="intake-icon camera-icon" aria-hidden="true"></span>拍小票</button>
+              <button type="button" id="open-assistant" aria-haspopup="dialog"><span class="intake-icon assistant-icon" aria-hidden="true"></span>AI 助手</button>
+            </div>
+            <div class="entry-actions"><button type="submit" class="primary" id="parse">生成草稿 <span aria-hidden="true">→</span></button></div>
+          </div>
+          <div class="compose-tools">
+          <details class="example-menu"><summary>查看分摊示例</summary><div class="example-list" aria-label="填入示例">
             <button type="button" class="example-option" data-example="dinner">均分</button>
             <button type="button" class="example-option" data-example="exact">指定金额</button>
             <button type="button" class="example-option" data-example="percentage">按百分比</button>
             <button type="button" class="example-option" data-example="shares">按份数</button>
-          </div>
-          <div class="entry-actions"><button type="submit" class="primary" id="parse">生成草稿 <span aria-hidden="true">→</span></button>
-            <button type="button" id="manual">手动填写</button>
-          </div>
+          </div></details>
+          <button type="button" id="manual">手动填写</button></div>
         </form>
         <div id="saved-strip" class="saved-strip" hidden><div><small>已保存草稿</small><strong id="saved-title"></strong></div><button type="button" id="restore-draft">继续编辑</button><button type="button" id="delete-draft">删除</button></div>
         <div id="split-status" class="notice" role="status"></div>
@@ -123,16 +117,19 @@
         </form>
       </section>
       <section class="workspace-card summary-card" aria-labelledby="balances-title">
-        <div class="section-head"><h2 id="balances-title">成员余额 <span class="member-count" id="member-count"></span></h2><button type="button" class="manage-members" id="manage-members" disabled>管理成员</button></div>
-        <div id="balances"></div>
-        <div class="settlement-box"><h3>结算建议</h3><p id="settlement"></p></div>
+        <div class="section-head"><h2 id="balances-title">结算</h2><button type="button" class="manage-members" id="manage-members" disabled>管理成员</button></div>
+        <div class="settlement-box"><h3>谁该付给谁</h3>
+          <details class="settlement-preview"><summary aria-controls="settlement">查看示例转账</summary></details>
+          <p class="settlement-empty">记下第一笔费用后，这里会列出转账金额。</p>
+          <p id="settlement"></p>
+        </div>
+        <details class="balance-disclosure"><summary>成员余额 <span class="member-count" id="member-count"></span></summary><div class="crew"><span class="crew-faces" id="crew-faces" aria-hidden="true"></span><span id="crew-names"></span></div><div id="balances"></div></details>
       </section>
       <section class="workspace-card ledger-card" aria-labelledby="ledger-title">
-        <div class="section-head"><h2 id="ledger-title">账单明细</h2><div class="ledger-filters"><label><input id="show-samples" type="checkbox" checked>显示示例账单</label><span id="ledger-unit" class="currency-unit"></span></div></div>
+        <div class="section-head"><h2 id="ledger-title">账单明细</h2><span id="ledger-unit" class="currency-unit"></span></div>
         <div id="ledger" aria-live="polite"></div>
       </section>
     </div>
-    <footer class="ledger-footer"><div><a href="split-cases.html">模型评测记录</a><a href="evidence-review.html">财报复核</a><a href="https://github.com/shuboyu0520/report-evidence-workbench#app-api">后端与 API</a></div></footer>
   </main>
   <nav class="app-bar" aria-label="分账快捷入口">
     <a href="#new-title">记一笔</a>

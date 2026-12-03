@@ -23,7 +23,7 @@ async function run() {
       await answer.waitFor();
       assert.match(await answer.innerText(), /2024 年营业收入为 350,018 百万美元（USD）/);
       const official = page.getByRole('link', {name:'原文第 5 页'});
-      assert.match(await official.getAttribute('href'), /^https:\/\/abc\.xyz\/.*2024q4-alphabet-earnings-release\.pdf#page=5$/);
+      assert.equal(await official.getAttribute('href'), 'https://s206.q4cdn.com/479360582/files/doc_financials/2024/q4/2024q4-alphabet-earnings-release.pdf#page=5');
       assert.match(await page.locator('#report-citations').innerText(), /307,394.*350,018/);
       await question.fill('Alphabet 2023 年净利润是多少？');
       await page.locator('#report-ask').click();

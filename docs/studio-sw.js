@@ -1,10 +1,10 @@
 'use strict';
 // Only the public application shell is cached. Original user files and API responses are excluded.
 const prefix='agent-studio:'+self.registration.scope+':';
-const cacheName=prefix+'2026-12-04.report1';
+const cacheName=prefix+'2026-12-04.visual2';
 const paths=['index.html','splitagent.html','evidence-review.html','archive-review.html','studio/financial-workbench.js','studio/financial-workbench.css',
-  'studio/alphabet-2024-income.txt','evidence-review.js','evidence-review-data.js','studio/company-reports.js','studio/company-reader-runs.js','studio/tech-validation.js',
-  'splitagent-evaluation.json','studio/ui.css','studio/split-ledger.css','studio/weekend-coast.webp',
+  'studio/alphabet-2024-income.txt','studio/finance-daily.json','evidence-review.js','evidence-review-data.js','studio/company-reports.js','studio/company-reader-runs.js','studio/tech-validation.js',
+  'splitagent-evaluation.json','studio/ui.css','studio/split-ledger.css','studio/split-ledger-finish.css',
   'studio/itemized-receipt-example.png','studio/common.js','studio/split-tools.js','studio/split-store.js','studio/split.js',
   'studio/split-receipts.js','studio/split-assistant.js','studio/split-language.mjs','studio/split-language-worker.mjs','studio/split-language-index.json',
   'studio/documents.js','studio/reports.webmanifest','studio/split.webmanifest',
