@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分账与财报 · 试用记录</title>
+<style>
+*{box-sizing:border-box}body{max-width:780px;margin:32px auto;padding:0 18px 45px;font:16px/1.6 system-ui,sans-serif;color:#203630}h1{font-size:28px}h2{font-size:21px}section{border-top:1px solid #ccd8d0;padding:12px 0}label{display:block;margin:12px 0}input,select,textarea,button{font:inherit;max-width:100%;border:1px solid #a6b8af;border-radius:5px;padding:6px 9px}input[type=url],textarea{width:100%}textarea{min-height:62px}button{background:#15583e;color:white;margin:3px;cursor:pointer}button:disabled{opacity:.5}a{color:#0b5b43}#timer{font-variant-numeric:tabular-nums;font-size:20px}small{color:#425d50}[hidden]{display:none!important}
+</style><main>
+<h1>分账与财报试用记录</h1>
+<p>每轮选一个项目。可以随时停下；记录仅保存在当前浏览器，导出后交给主持人。使用匿名编号和提供的材料。</p>
+<section id="intro"><h2>准备一轮</h2><form id="setup">
+<label>项目 <select id="track"><option value="split">小票分账 · 两位成员</option><option value="finance">财报查数 · 一人两种方法</option></select></label>
+<label>主操作人编号 <input id="person" pattern="[A-Za-z0-9_-]{1,24}" placeholder="P01" required></label>
+<label id="group-label">小组编号 <input id="group" pattern="[A-Za-z0-9_-]{1,24}" placeholder="G01" required></label>
+<label id="peer-label">第二位成员编号 <input id="peer" pattern="[A-Za-z0-9_-]{1,24}" placeholder="P02" required></label>
+<label>类型 <select id="kind" required><option value="">请选择</option><option value="external">外部参与者</option><option value="rehearsal">流程演练</option><option value="developer">开发者自测</option></select></label>
+<label>产品版本或日期 <input id="version" maxlength="90" required></label>
+<label>本轮产品入口 <input id="app-url" type="url" required></label>
+<p id="split-people">开始前请在账本里找三位不同成员，或用三个昵称添加成员。约定谁是 1、2、3 号，第二位参与者扮演 3 号。材料用人民币。只使用练习小票。</p>
+<p id="finance-files" hidden>财报试用前请先备好两份原始公告。<a href="https://investor.salesforce.com/files/doc_financials/2025/q4/CRM-Q4-FY25-Earnings-Press-Release-w-financials.pdf" target="_blank" rel="noopener">保存公告 A 的 PDF</a> 和<a href="https://s205.q4cdn.com/626266368/files/content_files/CRM-Q3-FY27-Earnings-Press-Release-w-financials.pdf" target="_blank" rel="noopener">公告 B 的 PDF</a>。也可使用主持人提前备好的相同文件。下载不计入任务耗时。</p>
+<label id="sequence-label" hidden>主持人分配的组合 <select id="sequence">
+<option value="1">1 · 原方法 A → 工作台 B</option><option value="2">2 · 工作台 B → 原方法 A</option>
+<option value="3">3 · 原方法 B → 工作台 A</option><option value="4">4 · 工作台 A → 原方法 B</option></select></label>
+<label><input id="consent" type="checkbox" required> 本轮所有参与者均同意记录任务过程，可随时退出。</label>
+<button>开始本轮</button></form></section>
+<section id="run" hidden><h2 id="title"></h2><p id="context"></p><p id="instruction"></p>
+<p><a id="material" target="_blank" rel="noopener"></a> <a id="application" target="_blank" rel="noopener">打开本轮产品</a></p>
+<p><span id="timer">0 秒</span> <button id="start">开始计时</button> <button id="pause">暂停</button> <button id="stop">结束操作或跳过</button></p>
+<form id="result"><fieldset id="fields" disabled><legend>填写记录</legend>
+<label>操作人自报 <select id="outcome" required><option value="">请选择</option><option value="independent">独立完成</option><option value="assisted">提示后完成</option><option value="failed">尝试未完成</option><option value="skipped">未尝试 / 跳过</option></select></label>
+<label>实际结果、用到的方法或卡点 <textarea id="answer" required maxlength="1800"></textarea></label>
+<label>哪里需要提示、你怎样核对的 <textarea id="note" maxlength="1600"></textarea></label>
+<button>保存本题并继续</button></fieldset></form></section>
+<section id="end" hidden><h2>本轮已记录</h2><p>把导出的 JSON 交给主持人。在约定回访日，由主持人另记真实使用机会和行动。</p></section>
+<button id="export" hidden>导出本轮 JSON</button><button id="next-round" hidden>我已留存文件，开始新一轮</button><p id="message" role="status"></p>
+</main><script src="pilot.js"></script></html>

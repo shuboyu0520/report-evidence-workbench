@@ -1,0 +1,11 @@
+Alphabet Inc. — Consolidated Statements of Income
+2024 财年业绩公告，第 5 页。下表摘录截至 12 月 31 日的两个年度栏。
+原始公告：https://abc.xyz/assets/a3/91/6d1950c148fa84c7d699abe05284/2024q4-alphabet-earnings-release.pdf#page=5
+口径：合并
+期间：年度
+单位：百万美元
+币种：USD
+项目 | 2023 年度 | 2024 年度
+Revenues | 307,394 | 350,018
+Cost of revenues | 133,332 | 146,306
+Net income | 73,795 | 100,118

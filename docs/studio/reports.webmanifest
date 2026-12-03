@@ -1,13 +1,13 @@
 {
   "id": "../evidence-review.html",
-  "name": "财报复核工作台",
-  "short_name": "财报复核",
+  "name": "财报查证",
+  "short_name": "财报查证",
   "lang": "zh-CN",
   "start_url": "../evidence-review.html",
-  "scope": "../",
+  "scope": "../evidence-review.html",
   "display": "standalone",
-  "background_color": "#f2f5f9",
-  "theme_color": "#1a304c",
+  "background_color": "#eef3fa",
+  "theme_color": "#132a4d",
   "icons": [
     {
       "src": "reports-192.png",
@@ -22,14 +22,5 @@
       "purpose": "any maskable"
     }
   ],
-  "shortcuts": [
-    {
-      "name": "小组账本",
-      "url": "../splitagent.html"
-    },
-    {
-      "name": "财报复核",
-      "url": "../evidence-review.html"
-    }
-  ]
+  "shortcuts": []
 }

@@ -1,27 +1,123 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="studio-runtime" content="device"><meta name="theme-color" content="#1a304c">
-<meta name="apple-mobile-web-app-capable" content="yes"><title>财报复核 · 证据工作台</title>
-<link rel="manifest" href="studio/reports.webmanifest"><link rel="apple-touch-icon" href="studio/reports-180.png"><link rel="icon" href="studio/reports-192.png">
-<link rel="stylesheet" href="studio/ui.css"><script defer src="studio/common.js"></script><script defer src="evidence-review-data.js"></script><script defer src="studio/company-reports.js"></script><script defer src="studio/company-reader-runs.js"></script><script defer src="studio/tech-validation.js"></script><script defer src="evidence-review.js"></script><script defer src="studio/documents.js"></script></head><body class="reports"><header class="top"><div class="top-in">
-<a class="brand" href="evidence-review.html"><span class="mark" aria-hidden="true"></span>Evidence Desk</a>
-<nav class="app-nav" aria-label="切换工作台"><a href="splitagent.html" >分账账本</a><a href="evidence-review.html" aria-current="page">财报复核</a></nav>
-<a class="source-link" href="https://github.com/shuboyu0520/report-evidence-workbench">GitHub ↗</a></div></header>
-<main class="wrap"><section class="hero"><div><p class="kicker">EVIDENCE DESK / 财报复核</p><h1 id="issuer-title">财报证据工作台</h1><p class="sub" id="issuer-meta">核对财报问题、答复与原页引文</p></div>
-<div class="hero-metrics"><div><span class="metric-label" id="lookup-label">查数与指引通过数</span><strong class="metric-num" id="lookup-score">—</strong><div class="segbar" id="score-bars" aria-hidden="true"></div></div><div><span class="metric-label" id="status-label">披露判断通过数</span><span class="metric-mini" id="status-score">—</span></div></div></section>
-<noscript><p>请启用 JavaScript 以搜索案例或核对原文。</p></noscript><p id="load-status" role="status">正在读取评测档案…</p>
-<div id="review" hidden><section class="strip" aria-label="选择报告"><label class="field">选择公司或评测批次<select id="cohort-select"></select></label><label class="field" id="filter-field">结果筛选<select id="result-filter"><option value="all">全部问题</option><option value="failed">只看未通过</option><option value="changed">修复前后有变化</option></select></label><a id="featured-reports" href="evidence-review.html" hidden>浏览五家科技公司</a><span id="tech-score" class="pill" hidden></span><a id="tech-blind-link" hidden></a><button id="find-case">检索问题</button><button id="open-doc" class="secondary">＋ 打开自己的财报</button></section>
-<section class="panel" id="personal" hidden><div class="panel-head"><h2>我的财报</h2><button type="button" id="close-doc">收起</button></div><label class="dropzone">选择带文字的 PDF 或 UTF-8 TXT（最多 15 MiB）<input id="report-file" type="file" accept=".pdf,.txt,application/pdf,text/plain"></label>
-<p id="doc-mode" class="hint">文件在此设备解析。按关键词查找原页，可打开 PDF 对照。</p><p id="report-file-name" class="num"></p>
-<form id="doc-search" class="search-line"><input id="doc-query" aria-label="文档关键词" placeholder="输入指标或原文，例如 Revenue" maxlength="200" required><button class="primary">查原文</button></form>
-<div id="doc-status" class="notice" role="status"></div><div id="doc-hits"></div>
-<details id="live-model" hidden><summary>用后端阅读 Agent 提问</summary><p class="hint">提交后，文件会发送到当前 FastAPI 实例。</p><form id="model-form"><div class="field-grid"><label class="field">公司<input id="live-company" maxlength="100" required></label><label class="field">公告发布日期<input type="date" id="published" required></label></div><label class="field">财报问题<input id="live-question" maxlength="800" required></label><button class="primary" id="ask-live">提交给阅读 Agent</button></form><div id="live-result" class="notice" role="status"></div></details></section>
-<div class="cols"><div class="stack"><section class="panel" id="case-detail" aria-labelledby="question" hidden><div class="case-meta"><span class="num" id="case-number"></span><span class="pill" id="case-kind"></span><span class="pill" id="case-verdict"></span><button id="jump-source" class="text-action mobile-only">看引文 ↓</button></div>
-<h2 id="question" class="question"></h2><div id="answers"></div>
-<div class="grade-box"><h3 id="grade-title">评分依据</h3><p id="grade"></p><p id="gold-pages"></p><details id="gold-excerpt" hidden><summary>展开评分参考原文</summary><blockquote id="gold-quote"></blockquote></details></div>
-<div class="link-tools"><a id="permalink">本题固定链接</a><button class="text-action" id="copy-link">复制链接</button><span id="copy-status" role="status"></span></div></section>
-<section class="panel"><div class="panel-head"><div class="flex"><span class="icon-box" aria-hidden="true">⌕</span><h2>搜索财报问题</h2></div><span class="pill" id="search-type">已归档答复</span></div>
-<form id="archive-search" class="search-line"><input id="archive-query" aria-label="搜索当前批次的问题或原文" maxlength="200" placeholder="输入问题、指标、英文原表行或题号"><button type="submit" class="primary">检索</button></form><div id="search-status" class="hint" role="status"></div><div id="search-results" class="results"></div>
-<label class="field">按题浏览<select id="case-select"></select></label><div class="case-step"><span id="navigation-status" class="hint" role="status"></span><div class="flex"><button id="previous-case" aria-label="上一题">←</button><button id="next-case" aria-label="下一题">→</button></div></div></section></div>
-<aside class="stack"><section class="panel" id="evidence-panel" tabindex="-1"><div class="panel-head"><div class="flex"><span class="icon-box" aria-hidden="true">≡</span><h2>原表证据</h2></div><span id="citation-count" class="num"></span></div><div id="citations"></div></section></aside></div></div><footer class="tools-footer"><div><a href="reader.html">台积电联读案例</a><a href="library.html">项目资料</a><a href="https://github.com/shuboyu0520/report-evidence-workbench#app-api">后端与 API</a></div>
-<details><summary>添加到手机主屏幕</summary><p>iPhone 在 Safari 分享菜单选择「添加到主屏幕」。Android 在浏览器菜单选择「安装应用」或「添加到主屏幕」。</p></details></footer></main></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="studio-runtime" content="device">
+  <meta name="theme-color" content="#f2f4f7">
+  <title>财报查证</title>
+  <link rel="manifest" href="studio/reports.webmanifest">
+  <link rel="apple-touch-icon" href="studio/reports-180.png">
+  <link rel="icon" href="studio/reports-192.png">
+  <link rel="stylesheet" href="studio/ui.css">
+  <link rel="stylesheet" href="studio/financial-workbench.css">
+  <script>
+    function openArchiveLink() {
+      if (/^#cohort=[a-z0-9-]+(?:&[a-z]+=[a-z0-9-]+)*$/i.test(location.hash)) {
+        location.replace('archive-review.html' + location.search + location.hash);
+      }
+    }
+    openArchiveLink();
+    window.addEventListener('hashchange', openArchiveLink);
+  </script>
+  <script defer src="studio/common.js"></script>
+  <script defer src="studio/split-tools.js"></script>
+  <script defer src="studio/split-receipts.js"></script>
+  <script defer src="studio/financial-workbench.js"></script>
+</head>
+<body class="finance-workbench">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="evidence-review.html"><span class="brand-mark" aria-hidden="true">▤</span> 财报查证</a>
+      <span id="report-runtime"></span>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="intro">
+      <h1>查财报，看原文</h1>
+      <p>写下你要核对的问题，附上财报或截图。</p>
+    </header>
+    <noscript><p>请启用 JavaScript 后使用财报问答。</p></noscript>
+    <form id="report-form" class="workspace">
+      <section class="writing-sheet" id="report-question-panel" aria-label="财报问题">
+        <label class="sr-only" for="report-question">财报问题</label>
+        <textarea id="report-question" rows="2" maxlength="800" required placeholder="这家公司第三季度的营收是多少？"></textarea>
+        <div class="sheet-toolbar">
+          <div class="attachment-actions">
+            <label class="upload-button"><span class="upload-symbol" aria-hidden="true">＋</span><span id="report-file-label">添加财报</span><input id="report-file" type="file" aria-labelledby="report-file-label" accept=".pdf,.txt,application/pdf,text/plain"></label>
+            <label class="upload-button"><span>添加截图</span><input id="report-photo" type="file" aria-label="添加财报截图" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+          </div>
+          <button id="report-ask" type="submit" class="primary">查找答案</button>
+        </div>
+        <p id="report-source-status" class="help" role="status"></p>
+        <p id="report-ask-status" class="help" role="status"></p>
+        <button type="button" id="report-example" class="report-example">
+          <span>试用公开财报</span> 查 Alphabet 2024 年营业收入 <span aria-hidden="true">↗</span>
+        </button>
+        <div id="report-source" class="source-chip" hidden>
+          <p><strong id="report-source-name"></strong><span id="report-source-meta"></span>
+            <a id="report-source-image" target="_blank" rel="noopener noreferrer" hidden>打开原图</a></p>
+          <button id="report-remove" type="button" class="text-button">移除</button>
+        </div>
+        <details id="report-source-fields" hidden>
+          <summary>编辑资料信息</summary>
+          <div class="metadata">
+            <label>公司或资料名称<input id="report-company" maxlength="100"></label>
+            <label>报告期 <span>选填</span><input id="report-period" maxlength="60" placeholder="如 2025 年度"></label>
+            <label id="report-published-field" hidden>发布日期 <span>选填</span><input type="date" id="report-published"></label>
+          </div>
+        </details>
+      </section>
+      <details class="question-tools">
+        <summary>提问辅助与文件说明</summary>
+        <div class="prompt-actions">
+          <label class="upload-button">从图片读问题<input id="question-photo" type="file" aria-label="从图片读问题" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+          <button id="report-clarify" type="button" class="secondary">帮我写清楚</button>
+        </div>
+        <p class="help">可将文件拖入提问框。支持带文字的 PDF、UTF-8 TXT、JPG、PNG 和 WebP，每份文件最多 15 MiB。</p>
+        <p id="report-capability" class="help"></p>
+      </details>
+      <p id="report-clarify-status" class="help" role="status"></p>
+      <div id="report-suggestion" class="subpanel" hidden>
+        <strong id="report-suggestion-title"></strong>
+        <p id="report-missing"></p>
+        <p id="report-suggested-question" class="suggested-question"></p>
+        <button id="report-apply" type="button" class="secondary">采用并继续编辑</button>
+      </div>
+      <div id="report-ocr-review" class="subpanel" hidden>
+        <div class="review-label">
+          <label id="report-ocr-label" for="report-ocr-text">识别结果，核对后使用</label>
+          <a id="report-ocr-image" target="_blank" rel="noopener noreferrer">打开原图</a>
+        </div>
+        <textarea id="report-ocr-text" rows="5" maxlength="40000" placeholder="在此修正文字、数字和表格分隔。"></textarea>
+        <div class="prompt-actions">
+          <button id="report-ocr-use" type="button" class="secondary">使用已核对文字</button>
+          <button id="report-ocr-cancel" type="button" class="text-button">取消</button>
+        </div>
+      </div>
+      <section id="report-answer-card" class="answer-card" aria-labelledby="answer-title" hidden>
+        <div class="section-head"><h2 id="answer-title" tabindex="-1">答案</h2><button id="report-copy" type="button" class="text-button" hidden>复制答案和出处</button></div>
+        <p id="report-copy-status" class="help" role="status"></p>
+        <article id="report-answer" aria-live="polite" hidden></article>
+        <div id="report-evidence" class="evidence" hidden><h3 id="report-evidence-title">原文引用</h3><div id="report-citations"></div></div>
+      </section>
+    </form>
+    <section id="daily-brief" class="daily-brief" aria-labelledby="daily-title">
+      <header class="daily-heading">
+        <h2 id="daily-title">每日选题</h2>
+        <span id="daily-edition"></span>
+      </header>
+      <p id="daily-status" class="help" role="status">正在读取最新一期…</p>
+      <fieldset id="daily-controls" hidden>
+        <legend class="sr-only">选择问题填入提问框</legend>
+        <ul id="daily-list"></ul>
+      </fieldset>
+      <div id="daily-sources" class="daily-sources" hidden>
+        <a href="https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/" target="_blank" rel="noopener noreferrer">香港金管局新闻稿 ↗</a>
+        <a href="https://www.federalreserve.gov/newsevents/pressreleases.htm" target="_blank" rel="noopener noreferrer">美联储新闻稿 ↗</a>
+        <button id="daily-retry" type="button" class="text-button" hidden>重新加载</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
