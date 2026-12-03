@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-04",
+  "status": "fresh",
+  "engine": "editorial",
+  "model": null,
+  "items": [
+    {
+      "title": "于2027年到期的基础建设零售债券系列的第四个付息日息率",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261203-6/",
+      "published_at": "2026-12-03T00:00:00+08:00",
+      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
+    },
+    {
+      "title": "5年期人民币特区政府机构债券透过重开进行投标的结果",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261203-5/",
+      "published_at": "2026-12-03T00:00:00+08:00",
+      "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
+    },
+    {
+      "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastructure",
+      "source": "美联储",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+      "published_at": "2026-12-01T21:00:00+00:00",
+      "question": "银行报告披露的资本充足率和风险加权资产分别是多少？"
+    }
+  ]
+}
