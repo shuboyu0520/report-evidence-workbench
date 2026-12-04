@@ -5,8 +5,6 @@ const sources = {
   A: {period: '截至 2025 年 1 月 31 日的财季', url: 'https://investor.salesforce.com/files/doc_financials/2025/q4/CRM-Q4-FY25-Earnings-Press-Release-w-financials.pdf'},
   B: {period: '截至 2026 年 10 月 31 日的财季', url: 'https://s205.q4cdn.com/626266368/files/content_files/CRM-Q3-FY27-Earnings-Press-Release-w-financials.pdf'}
 };
-const splitEntry = 'https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html';
-const financeEntry = 'https://shuboyu0520.github.io/report-evidence-workbench/evidence-review.html';
 const defaultSplitTasks = [
   {id:'S4', title:'从小票建立草稿', text:'将提供的 PNG 保存到设备，再用小票图片建立草稿。对照票面，看一下品名、原价和实付是否一致。请先停留在可核对的草稿。', material:'pilot-receipt.png'},
   {id:'S5', title:'按最终收据分账', text:'收银员随后告知，主食实收 84 元，最终实付 126 元，其他品项价格照旧。1 号垫付，主食三人都吃，饮料只有 1、2 号喝，甜点只有 3 号吃。请修正并确认这笔人民币账单，然后展开刚入账的这笔明细，供另一位成员核对。'},
@@ -45,7 +43,7 @@ function prepare() {
   el('group').required = split; el('peer').required = split; el('sequence-label').hidden = split;
   el('finance-files').hidden = split;
   el('split-people').hidden = !split;
-  el('app-url').value = split ? splitEntry : financeEntry;
+  el('app-url').value = new URL(split ? '../splitagent.html' : '../evidence-review.html', location.href).href;
 }
 function render() {
   el('intro').hidden = !!state; el('export').hidden = !state;

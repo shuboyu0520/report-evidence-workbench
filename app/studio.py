@@ -16,9 +16,10 @@ from pydantic import BaseModel, Field, ValidationError
 from .reader import select_json
 from .studio_ledger import active_names, initialize_ledger, install_ledger_routes, seed_members
 from .studio_splits import (
-    MEMBERS,
     DraftFields,
     clarification_reason,
+    currency_evidence,
+    explicit_exchange,
     extract_bill_fields,
     grounded_people,
     group_people,
@@ -68,36 +69,39 @@ def install_studio(api, db, config):
         return scope
 
     @api.post("/api/studio/session")
-    def begin(request: Request, response: Response):
+    def begin(request: Request, response: Response, roster: Literal["personal", "example"] = "personal"):
         scope = session(request)
         token = request.cookies.get(COOKIE)
         if not scope:
             token = secrets.token_hex(32)
             scope = hashlib.sha256(token.encode()).hexdigest()
             with db.connect() as con:
-                con.execute("INSERT INTO studio_sessions VALUES(?)", (scope,))
-                seed_members(con, scope)
+                con.execute("INSERT INTO studio_sessions(scope,roster) VALUES(?,?)", (scope, roster))
+                if roster == "example":
+                    seed_members(con, scope)
         response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=180 * 86400,
                             secure=request.url.scheme == "https", path="/api/studio")
         response.headers["Cache-Control"] = "no-store"
         with db.connect() as con:
-            return {"model": config.get("model") or None, "members": active_names(con, scope)}
+            return {"model": config.get("model") or None, "members": active_names(con, scope), "expense_status": True}
 
     @api.post("/api/studio/drafts/parse")
     async def parse(body: ParseRequest, request: Request):
-        raw = normalize_bill(body.text)
+        raw, exchange = explicit_exchange(normalize_bill(body.text))
         if len(raw) < 2:
             raise HTTPException(422, "请描述一笔费用。")
         scope = session(request)
         with db.connect() as con:
-            members = active_names(con, scope) if scope else MEMBERS
+            members = active_names(con, scope) if scope else {}
         reason = clarification_reason(raw, members)
         if reason:
             return {"blocked": True, "note": reason,
                     "engine": "validation", "trace": ["核对支出方向与笔数", "请求澄清"]}
+        _, currency_note, unsafe_currency = currency_evidence(raw)
         split = source_split(raw, members)
         if split is not None:
             data = extract_bill_fields(raw, members)
+            data.fx = exchange
             data.split_mode, data.people, data.split_values = split
             if not data.description and data.amount:
                 data.description = re.split(r"[,。;!]", raw, maxsplit=1)[0][:100]
@@ -106,11 +110,11 @@ def install_studio(api, db, config):
                 note = "请核对分摊方式和每人的金额后确认。"
             except HTTPException as exc:
                 note = exc.detail
-            return {"data": data, "blocked": False, "engine": "split_rules", "note": note,
+            return {"data": data, "blocked": False, "engine": "split_rules", "note": currency_note or note,
                     "trace": ["从原句定位总额、垫付人和指定份额", "逐人核对份额并校验合计", "等待确认"]}
         source_fields = extract_bill_fields(raw, members)
         events = []
-        if config.get("model"):
+        if config.get("model") and not currency_note:
             try:
                 result = await select_json(config,
                     "将一笔共同支出提取为 JSON。字段 description,amount,currency,payer,people,blocked。"
@@ -148,8 +152,14 @@ def install_studio(api, db, config):
             else:
                 eligible = set(group_people(raw, members)) or mentioned
                 data.people = list(dict.fromkeys(uid for uid in data.people if uid in eligible))
+        if data.currency != source_fields.currency and source_fields.currency:
+            data.amount = source_fields.amount
+        data.currency = source_fields.currency
+        data.fx = exchange
+        if unsafe_currency:
+            data.amount = ""
         return {"data": data, "blocked": False, "engine": engine,
-                "note": "请核对草稿，缺失项目可手动补充。", "trace": [
+                "note": currency_note or "请核对草稿，缺失项目可手动补充。", "trace": [
                     "调用本机模型" if engine == "ollama" else "接收待核对字段", "校验字段与小组成员", "等待确认"]}
 
     @api.post("/api/studio/assistant", response_model=AssistantResponse)

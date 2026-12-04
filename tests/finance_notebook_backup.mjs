@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {notebookBackup,readNotebookBackup,newNotebookEntries,notebookLimit} from '../docs/studio/finance-notebook-backup.mjs';
+const legacy={question:'查 2023 年净利润',source:'年报.txt',note:'原文摘录'};
+const record=s=>({...legacy,note:legacy.note+'\n\n原件 SHA-256：'+s.repeat(64),original:{kind:'txt',size:41,sha256:s.repeat(64)}});
+const a=record('a'),b=record('b');
+const passage={...a,kind:'passage',citations:[{page:1,quote:'(1,234)',url:''}],
+  review:{outcome:'仍缺依据',comment:'原页未标单位',updatedAt:'2026-12-03T12:00:00.000Z',revision:2}};
+assert.deepEqual((await readNotebookBackup(notebookBackup([{...passage,id:243,originalBytes:'secret'}])))[0],passage);
+assert.equal(newNotebookEntries([a],[b,a,legacy]).length,2);
+assert.equal(newNotebookEntries([legacy],[a,b]).length,2);
+assert.equal(newNotebookEntries([],[legacy,a,b,legacy,a]).length,3);
+assert.equal(newNotebookEntries([],[a,b]).length,2);
+assert.equal(newNotebookEntries([a],[passage]).length,0);
+assert.equal(newNotebookEntries([], [legacy,legacy])[0].imported,true);
+assert.throws(()=>notebookBackup([{...a,original:{...a.original,sha256:'abc'}}]),/字段/);
+assert.throws(()=>notebookBackup([{...a,citations:[{page:1,quote:'ok',url:'file:///C:/private'}]}]),/字段/);
+assert.throws(()=>notebookBackup([{...a,citations:[{page:1,quote:'ok',url:'https://name:password@example.test/a'}]}]),/字段/);
+assert.throws(()=>notebookBackup([{...passage,review:{...passage.review,comment:' '}}]),/字段/);
+await assert.rejects(readNotebookBackup(new Blob(['{"version":2}'])),/请选择/);
+await assert.rejects(readNotebookBackup({size:notebookLimit+1}),/32 MiB/);
+assert.equal((await readNotebookBackup(notebookBackup([legacy])))[0].note,legacy.note);
+console.log('PASS structured excerpt portability, note identity, legacy dedupe, foreign format, unsafe links and size limits');

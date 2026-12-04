@@ -51,7 +51,67 @@ window.Studio = (() => {
     return exact + terms.reduce((sum,t)=>sum+(s.includes(t) ? Math.min(6,t.length) : 0),0);
   }
   if (!service && 'serviceWorker' in navigator && ['https:','http:'].includes(location.protocol)) {
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./studio-sw.js').catch(()=>{}));
+    const workers = navigator.serviceWorker;
+    let controller = workers.controller;
+    workers.addEventListener('controllerchange', () => {
+      const previous = controller;
+      controller = workers.controller;
+      if (!previous || !controller || previous === controller || document.getElementById('studio-update')) return;
+      const notice = el('aside', null, 'studio-update');
+      notice.id = 'studio-update';
+      notice.setAttribute('aria-label', '版本更新');
+      const editing = byId('report-question')
+        ? '请先复制需要保留的问题或校对文字，载入后重新选择原件。'
+        : '正在编辑的费用可先保存为草稿。';
+      const message = el('span', '新版已就绪。'+editing+'选择“稍后”后，刷新本页也可进入新版。');
+      message.setAttribute('role', 'status');
+      const reload = el('button', '载入新版');
+      const dismiss = el('button', '稍后');
+      reload.type = dismiss.type = 'button';
+      reload.onclick = () => location.reload();
+      dismiss.onclick = () => { notice.remove(); document.querySelector('.topbar a, .mast a, main a')?.focus({preventScroll:true}); };
+      notice.append(message, reload, dismiss);
+      document.body.prepend(notice);
+    });
+    window.addEventListener('load', async () => {
+      try {
+        const registration = await workers.register('./studio-sw.js', {updateViaCache:'none'});
+        let checked = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden || Date.now() - checked < 3600000) return;
+          checked = Date.now();
+          registration.update().catch(() => {});
+        });
+      } catch { /* Browser-only mode remains available without installation. */ }
+    });
   }
-  return {service, byId, el, api, tokens, searchScore};
+  function onImagePaste(field, useImage, feedback) {
+    field.addEventListener('paste',event=>{
+      const clipboard=event.clipboardData;
+      if(!clipboard)return;
+      const binary=[...(clipboard.items||[])].filter(item=>item.kind==='file');
+      const files=Array.from(clipboard.files||[]);
+      const html=clipboard.getData('text/html');
+      if(!files.length && !binary.length){
+        if(/<img(?:\s|>)/i.test(html) && !clipboard.getData('text/plain')){
+          event.preventDefault();feedback('这里只收到网页图片。请复制实际截图，或选择本地图片。');
+        }
+        return;
+      }
+      event.preventDefault();
+      // Some applications include an HTML image wrapper for the very same file. Never render clipboard HTML.
+      const htmlImages=html.match(/<img(?:\s|>)/gi)||[];
+      const mixedHTML=html.trim() && (htmlImages.length!==1 || html.replace(/<[^<>]*>/g,'').trim());
+      if((files.length||binary.length)!==1 || binary.length>1 || clipboard.getData('text/plain').trim() || mixedHTML){
+        feedback('一次只粘贴一张截图。图片和文字请分开粘贴。');return;
+      }
+      const file=files[0]||binary[0]?.getAsFile();
+      const extensions={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+      const type=file?.type?.toLowerCase(),extension=Object.hasOwn(extensions,type)?extensions[type]:null;
+      if(!extension){feedback('请粘贴 PNG、JPEG 或 WebP 截图。');return;}
+      if(!file.size || file.size>15*1024*1024){feedback('截图为空或超过 15 MiB，请换一张较小的图片。');return;}
+      useImage(new File([file],'粘贴截图.'+extension,{type:file.type}));
+    });
+  }
+  return {service, byId, el, api, tokens, searchScore, onImagePaste};
 })();

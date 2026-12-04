@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {financialSearchHeading,originalTermsFor} from '../docs/studio/source-page-viewer.mjs';
+
+assert.ok(originalTermsFor(' 合并营业总收入 ')[1].includes('Total operating revenue'));
+assert.ok(originalTermsFor('集团净利润')[1].includes('Profit for the period'));
+assert.ok(originalTermsFor('经营活动产生的现金流量净额')[1].includes('Net cash generated from operating activities'));
+assert.ok(originalTermsFor('归属于母公司股东的净利润')[1].includes('Equity shareholders of the Company'));
+assert.ok(originalTermsFor('归母净利润')[1].every(t=>!originalTermsFor('净利润')[1].includes(t)));
+for (const value of ['调整后净利润','分部净利润','每股收益','净现金流','净利润率','Net income','']) assert.equal(originalTermsFor(value),undefined);
+console.log('PASS exact Chinese financial terms, separate attributable and group labels, preserve unsupported scopes and literal English');
+assert.ok(originalTermsFor('归母净利润')[1].includes('Equity holders of the parent'));
+assert.ok(originalTermsFor('报告币种及单位')[1].includes('Rounded to the nearest'));
+const annual='Financial statements Income statement For the year ended 30 June 2024 Consolidated 2024 2023 Note $m $m Revenue 300';
+assert.equal(financialSearchHeading(annual,'Revenue'),'Income statement');
+assert.equal(financialSearchHeading('Segment '+annual,'Revenue'),'');
+assert.equal(financialSearchHeading(annual.replace('2023','2024'),'Revenue'),'');
+assert.equal(financialSearchHeading(annual.replace('Consolidated','Company'),'Revenue'),'');
+assert.equal(financialSearchHeading(annual.replace('Income statement','Cash flow statement'),'Revenue'),'');
+assert.equal(financialSearchHeading('Contents Income statement 130 Notes 140 '+annual.replace('Income statement For the year ended','trading update for period'),'Revenue'),'');
+assert.equal(financialSearchHeading(annual,'Presented in'),'');

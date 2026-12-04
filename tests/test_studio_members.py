@@ -12,6 +12,19 @@ from app.main import create_app
 BASE = "/api/studio"
 
 
+def test_personal_roster_survives_restart_without_sample_members(tmp_path):
+    path = tmp_path / "personal.db"
+    config = {"model": "", "ollama_url": ""}
+    first = TestClient(create_app(path, config))
+    assert first.post(f"{BASE}/session?roster=personal").json()["members"] == {}
+    reopened = TestClient(create_app(path, config))
+    reopened.cookies.update(first.cookies)
+    assert reopened.post(f"{BASE}/session?roster=personal").json()["members"] == {}
+    member = reopened.post(f"{BASE}/members", json={"name": "旅行组织者"})
+    member.raise_for_status()
+    assert list(reopened.post(f"{BASE}/session?roster=personal").json()["members"].values()) == ["旅行组织者"]
+
+
 @pytest.fixture
 def app(tmp_path):
     return create_app(tmp_path / "ledger.db", {"model": "", "ollama_url": ""})
@@ -19,7 +32,7 @@ def app(tmp_path):
 
 def visitor(app):
     client = TestClient(app)
-    client.post(f"{BASE}/session").raise_for_status()
+    client.post(f"{BASE}/session?roster=example").raise_for_status()
     return client
 
 

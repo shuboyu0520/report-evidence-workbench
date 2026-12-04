@@ -3,12 +3,13 @@
 import json
 import unicodedata
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, StrictBool
 
-from .studio_splits import MEMBERS, DraftFields, hundredths, split_quote
+from .studio_splits import MEMBERS, DraftFields, hundredths, split_quote, valid_expense_date
 
 
 class NewMember(BaseModel):
@@ -31,6 +32,11 @@ class EntryEdit(BaseModel):
     data: DraftFields
 
 
+class EntryStatus(BaseModel):
+    version: int = Field(ge=1, strict=True)
+    action: Literal["void", "restore"]
+
+
 class DraftSave(BaseModel):
     version: int = Field(ge=0, strict=True)
     draft: dict
@@ -46,7 +52,9 @@ def seed_members(con, scope):
 def initialize_ledger(db):
     with db.connect() as con:
         con.executescript("""
-            CREATE TABLE IF NOT EXISTS studio_sessions (scope TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS studio_sessions (
+                scope TEXT PRIMARY KEY, roster TEXT NOT NULL DEFAULT 'personal'
+            );
             CREATE TABLE IF NOT EXISTS studio_expenses (
                 scope TEXT NOT NULL REFERENCES studio_sessions(scope),
                 id TEXT NOT NULL, document TEXT NOT NULL, created TEXT NOT NULL,
@@ -64,12 +72,15 @@ def initialize_ledger(db):
             );
         """)
         con.execute("BEGIN IMMEDIATE")
-        if "version" not in {
-            row["name"] for row in con.execute("PRAGMA table_info(studio_expenses)")
-        }:
+        if "roster" not in {row["name"] for row in con.execute("PRAGMA table_info(studio_sessions)")}:
+            con.execute("ALTER TABLE studio_sessions ADD COLUMN roster TEXT NOT NULL DEFAULT 'example'")
+        columns = {row["name"] for row in con.execute("PRAGMA table_info(studio_expenses)")}
+        if "version" not in columns:
             con.execute("ALTER TABLE studio_expenses ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
+        if "status_history" not in columns:
+            con.execute("ALTER TABLE studio_expenses ADD COLUMN status_history TEXT NOT NULL DEFAULT '[]'")
         missing = con.execute(
-            "SELECT scope FROM studio_sessions s WHERE NOT EXISTS "
+            "SELECT scope FROM studio_sessions s WHERE s.roster='example' AND NOT EXISTS "
             "(SELECT 1 FROM studio_members m WHERE m.scope=s.scope)"
         ).fetchall()
         for row in missing:
@@ -114,12 +125,18 @@ def expense_row(con, scope, uid):
 
 
 def expense_view(row):
+    history = json.loads(row["status_history"])
     return {
         "id": row["id"],
         **json.loads(row["document"]),
         "created": row["created"],
         "version": row["version"],
+        **({"statusHistory": history} if history else {}),
     }
+
+
+def expense_is_voided(history):
+    return bool(history and history[-1]["action"] == "void")
 
 
 def expense_quote(con, scope, data, previous=None):
@@ -257,6 +274,8 @@ def install_ledger_routes(api, db, session, require_session):
         document = json.dumps(body.draft, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         # Count receipt data and item rows separately from the rest of the draft.
         fields = body.draft.get("data")
+        if isinstance(fields, dict) and "expense_date" in fields and not valid_expense_date(fields["expense_date"]):
+            raise HTTPException(422, "草稿消费日期无效。")
         receipt = fields.get("receipt") if isinstance(fields, dict) else None
         image = receipt.get("image", "") if isinstance(receipt, dict) else ""
         if not isinstance(image, str) or len(image) > 100_000 or (image and not image.startswith("data:image/jpeg;base64,")):
@@ -281,7 +300,7 @@ def install_ledger_routes(api, db, session, require_session):
     def preview(data: DraftFields, request: Request, entry_id: UUID | None = None):
         scope = require_session(request) if entry_id else session(request)
         if not scope:
-            return split_quote(data)
+            raise HTTPException(422, "请先打开自己的账本并添加参与人，再按成员试算。")
         with db.connect() as con:
             old = expense_row(con, scope, entry_id) if entry_id else None
             if entry_id and not old:
@@ -289,14 +308,17 @@ def install_ledger_routes(api, db, session, require_session):
             return expense_quote(con, scope, data, old)
 
     @api.get("/api/studio/entries")
-    def entries(request: Request, response: Response):
+    def entries(request: Request, response: Response, include_voided: bool = False):
         scope = require_session(request)
         response.headers["Cache-Control"] = "no-store"
         with db.connect() as con:
             rows = con.execute(
                 "SELECT * FROM studio_expenses WHERE scope=? ORDER BY created DESC,id", (scope,)
             )
-            return [expense_view(r) for r in rows]
+            items = [expense_view(r) for r in rows]
+            return items if include_voided else [
+                item for item in items if not expense_is_voided(item.get("statusHistory"))
+            ]
 
     @api.post("/api/studio/entries")
     def confirm(body: NewEntry, request: Request):
@@ -304,6 +326,8 @@ def install_ledger_routes(api, db, session, require_session):
         with db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
             old = expense_row(con, scope, body.id)
+            if old and expense_is_voided(json.loads(old["status_history"])):
+                raise HTTPException(409, "这笔费用已作废。请从已作废费用中查看或恢复。")
             quote = expense_quote(con, scope, body.data, old)
             document = serialize_expense(body.data, quote["cents"])
             if old and old["document"] != document:
@@ -329,8 +353,13 @@ def install_ledger_routes(api, db, session, require_session):
                 raise HTTPException(404, "找不到这笔账单。")
             if body.version != old["version"]:
                 raise HTTPException(409, "账单已在其他页面修改，请重新读取。")
-            quote = expense_quote(con, scope, body.data, old)
-            document = serialize_expense(body.data, quote["cents"])
+            if expense_is_voided(json.loads(old["status_history"])):
+                raise HTTPException(409, "已作废费用不能编辑，请先恢复。")
+            data = body.data
+            if "expense_date" not in data.model_fields_set:
+                data = data.model_copy(update={"expense_date": json.loads(old["document"]).get("expense_date")})
+            quote = expense_quote(con, scope, data, old)
+            document = serialize_expense(data, quote["cents"])
             if document == old["document"]:
                 return {**expense_view(old), "quote": quote, "reused": True}
             con.execute(
@@ -338,3 +367,25 @@ def install_ledger_routes(api, db, session, require_session):
                 (document, scope, str(uid)),
             )
             return {**expense_view(expense_row(con, scope, uid)), "quote": quote, "reused": False}
+
+    @api.put("/api/studio/entries/{uid}/status")
+    def change_status(uid: UUID, body: EntryStatus, request: Request):
+        scope = require_session(request)
+        with db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            old = expense_row(con, scope, uid)
+            if not old:
+                raise HTTPException(404, "找不到这笔账单。")
+            history = json.loads(old["status_history"])
+            last = history[-1] if history else None
+            version = old["version"]
+            if last and last["action"] == body.action and last["version"] == version == body.version + 1:
+                return expense_view(old)
+            if version != body.version:
+                raise HTTPException(409, "费用已在其他窗口更新，请核对最新记录。")
+            if expense_is_voided(history) == (body.action == "void"):
+                raise HTTPException(409, "费用状态已变化，请核对最新记录。")
+            history.append({"action": body.action, "at": datetime.now(UTC).isoformat(), "version": version + 1})
+            con.execute("UPDATE studio_expenses SET status_history=?,version=? WHERE scope=? AND id=?",
+                        (json.dumps(history), version + 1, scope, str(uid)))
+            return expense_view(expense_row(con, scope, uid))

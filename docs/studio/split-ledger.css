@@ -270,6 +270,8 @@ body.split {
 .app-bar {display:none;}
 .bill-tools {display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px;}
 .split .bill-tools button,.split #fetch-fx {min-height:42px;padding:7px 12px;border:1px solid #bfcdb0;border-radius:8px;color:var(--accent);background:#f4f7eb;}
+.split .bill-tools button.needs-members {background:var(--accent);border-color:var(--accent);color:#fff;}
+.split #try-receipt-example {padding-inline:4px;border:0;background:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:3px;}
 .fx-panel {margin:14px 0;padding:12px;border:1px solid #d1d7c2;border-radius:8px;background:#f5f6e9;}
 #fx-fields:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:7px;margin-top:8px;}
 #fx-note {grid-column:1/-1;margin:0;}
@@ -290,7 +292,7 @@ body.split {
 #bill-transfers,.entry-transfers {margin:10px 0;padding:10px;border-radius:6px;background:#edf3e6;}
 #bill-transfers p,.entry-transfers p {margin:3px 0;}
 #receipt-items {margin-top:12px;}
-#receipt-items>label {display:flex;align-items:center;gap:7px;min-height:44px;font-weight:600;}
+#receipt-items>label,#receipt-adjustments>label {display:flex;align-items:center;gap:7px;min-height:44px;font-weight:600;}
 #receipt-items input {width:17px;height:17px;}
 .entry-items,#receipt-item-list {margin:8px 0;padding:0;list-style:none;}
 .entry-items li,#receipt-item-list li {border-bottom:1px dashed var(--hair);padding:4px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}

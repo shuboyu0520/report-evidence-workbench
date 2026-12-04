@@ -23,7 +23,7 @@ body.split {
 .split .workspaces {gap: 25px}
 .split .workspaces a, .split .ledger-nav a {color: var(--dim)}
 .split .workspaces a:hover, .split .ledger-nav a:hover {color: var(--accent)}
-.split .install-button {background: transparent; color: var(--ink); border-color: #bfc6b6; border-radius: 7px}
+.split .install-button {margin-left:auto; background: transparent; color: var(--ink); border-color: #bfc6b6; border-radius: 7px}
 .split .ledger-wrap {padding-top: clamp(21px, 3.4vw, 43px)}
 .split .book-heading, .split .ledger-heading {
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
@@ -33,8 +33,8 @@ body.split {
 .split .device-note {color: var(--dim); display: inline-flex; align-items: center; gap: 7px; font-size: .81rem}
 .split .device-note::before {content: ""; width: 6px; height: 6px; border-radius: 50%; background: #718b61}
 .split .receipt-layout {
-  display: grid; grid-template-columns: minmax(255px, .85fr) minmax(0, 1.65fr);
-  grid-template-areas: "slip compose" "balance ledger"; gap: 34px clamp(25px, 4.2vw, 58px);
+  display: grid; grid-template-columns: minmax(0,1.55fr) minmax(250px,1fr);
+  grid-template-areas: "compose slip" "ledger balance"; gap: 32px clamp(24px, 3.4vw, 44px);
   margin-top: 0; align-items: start;
 }
 .split .account-slip, .split .ledger-totals {
@@ -59,19 +59,6 @@ body.split {
 }
 .split .slip-head {display: flex; align-items: center; justify-content: space-between; gap: 9px}
 .split .slip-head h2 {margin: 0; color: #e4eddf; font-size: .95rem; font-weight: 600}
-.split .sample-title, .split .settlement-preview {display: none}
-.split .settlement-empty {display: none; margin: 0; color: var(--dim); font-size: .86rem}
-.split:has(#ledger > .hint:only-child) .settlement-empty {display: block}
-.split:has(#ledger > .hint:only-child) .settlement-empty + #settlement {display: none}
-.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .sample-title {display: inline}
-.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .account-title {display: none}
-.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .settlement-preview {display: block}
-.split .settlement-preview summary {min-height: 38px; padding: 9px 0 4px; color: var(--accent); width: fit-content}
-.split:has(#ledger .copy-example):not(:has(#ledger .edit-entry)) .settlement-preview:not([open]) + #settlement {display: none}
-.split .receipt-layout .ledger-entry:has(.copy-example) > .ledger-row .avatar {font-size: 0; color: #627154; background: #e8ecdd}
-.split .receipt-layout .ledger-entry:has(.copy-example) > .ledger-row .avatar::after {content: "≡"; font-size: 1.15rem}
-.split .receipt-layout .ledger-entry:has(.copy-example):not([open]) > .ledger-row .row-copy small {display: none}
-.split .receipt-layout .ledger-entry:has(.copy-example):not([open]) > .ledger-row .row-copy::after {content: "示例账单"; display: block; color: var(--dim); font-size: .79rem; margin-top: 2px}
 .split .currency-control select {
   border: 1px solid #75907d; background: #264c3b; color: #f4f6eb; padding: 3px 6px;
   min-height: 34px; border-radius: 6px; font-size: .84rem; font-weight: 600; color-scheme: dark;
@@ -83,9 +70,10 @@ body.split {
 .split .account-slip .trip-total {margin: 14px 0 3px}
 .split .trip-total i {font-size: .32em; font-style: normal; margin-right: 5px; letter-spacing: .02em; color: #d4decf}
 .split .account-slip .entry-count {color: #d9e3d3; font-size: .82rem; margin: 1px 0 13px; padding: 0; border: 0}
-.split .slip-foot {border-top: 1px dashed #819482; display: flex; margin-top: auto}
-.split .sample-switch {display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: #f0f3e6; min-height: 37px; font-size: .84rem}
-.split .sample-switch input {width: 15px; height: 15px; margin: 0; accent-color: #dbeab8}
+.split .slip-foot {border-top: 1px dashed #819482; display: flex; align-items:center; gap:6px; margin-top:auto}
+.split .slip-foot .crew-faces:empty {display:none}
+.split .slip-foot .slip-members {border:0; background:transparent; color:#f6f7df; padding:4px 0; min-height:40px; font-size:.85rem}
+.split .slip-foot .slip-members:hover {text-decoration:underline; color:white}
 .split .receipt-layout .workspace-card {
   min-width: 0; padding: 0; border: 0; box-shadow: none; border-radius: 0; background: transparent;
 }
@@ -97,6 +85,40 @@ body.split {
   border: 1px solid #c4cabb; background: var(--paper); border-radius: 11px; padding: 1px 13px 0;
 }
 .split .receipt-layout #compose:focus-within {border-color: #63856c}
+.split .receipt-layout .composer #empty-roster {
+  background:transparent; border:0; border-inline-start:3px solid #93a981; border-radius:0;
+  margin:0 0 16px; padding:2px 0 2px 12px;
+  color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+.split #empty-roster strong,.split #empty-roster small {display:block}
+.split #empty-roster strong {font-size:1.05rem}
+.split #empty-roster small {margin-top:3px; color:#465946; font-size:.91rem; line-height:1.5}
+.split #add-first-member {flex:none; min-height:44px; color:#fff; border:1px solid var(--accent); background:var(--accent); border-radius:7px; padding-inline:14px}
+.split #add-first-member:hover {background:#204a35}
+.split #empty-roster:not([hidden]) + #compose:has(#expense-text:placeholder-shown) #parse {
+  color:var(--accent); background:var(--paper); border-color:#a7b6a5;
+}
+.split .receipt-layout:has(#open-statement[hidden]) .account-slip {
+  --empty-slip-ink:#34513f;
+  color:var(--empty-slip-ink); background:#e7ebdd; border-top:2px solid #91a38b;
+}
+.split .receipt-layout:has(#open-statement[hidden]) .account-slip :is(h2,.trip-total,.trip-total i,.entry-count,.slip-members) {color:var(--empty-slip-ink)}
+.split .receipt-layout:has(#open-statement[hidden]) .account-slip .trip-total {font-size:clamp(1.85rem,2.8vw,2.45rem); letter-spacing:-.035em}
+.split .receipt-layout:has(#open-statement[hidden]) .currency-control select {color:#34513f; background:transparent; border-color:#a6b6a0; color-scheme:light}
+.split .receipt-layout:has(#open-statement[hidden]) .account-slip :focus-visible {outline-color:#34513f}
+.split .sample-gallery {margin-top:5px}
+.split .sample-gallery > summary {width:fit-content; padding:11px 0; min-height:44px; color:var(--accent); font-size:.87rem}
+.split .sample-row {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 12px; padding:10px 0; border-top:1px dashed var(--hair)}
+.split .sample-row small {color:var(--dim); line-height:1.6}
+.split .sample-row button {grid-area:1/2/3/3; min-height:40px; color:var(--accent); background:var(--paper)}
+.split #open-statement {min-height:38px; color:var(--accent); border-color:var(--hair); background:var(--paper); font-size:.85rem}
+.split #statement-dialog {width:min(520px,calc(100% - 28px))}
+.split #statement-text {width:100%; resize:vertical; padding:12px; background:#fbfcf6; border-color:var(--hair); font-size:.93rem; line-height:1.6; white-space:pre-wrap}
+.split .statement-option {display:flex; align-items:center; gap:9px; min-height:44px; font-size:.9rem}
+.split .statement-option input {width:17px; height:17px; margin:0; accent-color:var(--accent)}
+.split .statement-recipient {display:flex; align-items:center; gap:12px; font-size:.9rem; font-weight:600; margin:6px 0}
+.split .statement-recipient select {width:auto; flex:1; min-width:0; max-width:100%; min-height:44px}
+.split #statement-status:empty {display:none}
 .split .receipt-layout #expense-text {
   display: block; width: 100%; border: none; background: transparent; border-radius: 5px;
   margin: 6px 0 0; min-height: 65px; padding: 9px 1px; resize: vertical; line-height: 1.55;
@@ -146,25 +168,47 @@ body.split {
 .split .currency-unit, .split .trip-total, .split .ledger-card .amt {font-variant-numeric: tabular-nums}
 .split .manage-members {border-color: var(--hair); background: transparent; color: var(--accent)}
 .split .receipt {background: #fffaf0; border-color: #d5d5c4; border-top-color: #718265}
-.split .ledger-footer {border-top: 1px solid var(--hair); margin-top: clamp(25px,4vw,45px); padding-top: 5px}
+.split .ledger-footer {border-top:1px solid var(--hair); margin-top:clamp(20px,3vw,32px); padding-top:3px; justify-content:flex-end}
+.split .ledger-footer a {gap:5px; text-decoration:none}
+.split .ledger-footer a:hover {text-decoration:underline}
+.split .ledger-footer #open-backup {margin-right:auto; padding:6px 0; background:transparent; border:0; min-height:44px; color:var(--accent); font-size:.84rem}
+.split #backup-dialog {width:min(460px,calc(100% - 28px))}
+.split .backup-privacy {background:var(--wash); padding:10px 12px; border-radius:6px; font-size:.85rem}
+.split #backup-preview {margin-top:16px; padding-top:13px; border-top:1px solid var(--hair)}
+.split #backup-preview h3 {margin:0 0 6px; font-size:1.05rem}
+.split #backup-preview p {margin:5px 0; font-size:.9rem}
+.split #restore-backup {margin-top:8px}
+.split #backup-message:empty {display:none}
+.split .book-identity {display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-width:0}
+.split .book-identity h1 {overflow-wrap:anywhere}
+.split #open-activities {padding:4px 6px; min-height:36px; border:0; background:transparent; color:var(--accent); font-size:.84rem; white-space:nowrap}
+.split #open-activities::after {content:'▾'; margin-inline-start:4px}
+.split .activity-form, .split #import-activity {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; margin:12px 0}
+.split .activity-form .field,.split #import-activity .field {margin:0; min-width:0}
+.split .activity-form input,.split .activity-form select,.split #import-activity-name {width:100%; min-width:0; min-height:44px}
+.split .activity-rename summary,.split #restore-as-activity summary {width:fit-content; min-height:44px; color:var(--accent); padding-block:12px; cursor:pointer; font-size:.88rem}
+.split #activity-message:empty {display:none}
+.split #restore-as-activity {margin-top:9px}
+.split .book-heading .device-note {flex:none}
+@media(max-width:660px){.split #open-activities {min-height:44px}}
 .split :is(a,button,input,textarea,select,summary):focus-visible {outline: 2px solid #37705c; outline-offset: 3px}
 .split .account-slip :is(input,select):focus-visible {outline-color: #f1d593}
 @media(max-width:780px) {
-  .split .receipt-layout {grid-template-columns: minmax(205px,.82fr) minmax(0,1.55fr); gap: 25px 20px}
+  .split .receipt-layout {grid-template-columns: minmax(0,1.4fr) minmax(205px,1fr); gap: 25px 20px}
   .split .account-slip {padding-inline: 17px}
 }
 @media(max-width:660px) {
   .split .mast-in {min-height: 51px}
   .split .ledger-wrap {padding-top: 18px; padding-bottom: calc(65px + env(safe-area-inset-bottom))}
   .split .book-heading {margin-bottom: 14px}
-  .split .receipt-layout {grid-template-columns: minmax(0,1fr); grid-template-areas: "slip" "compose" "ledger" "balance"; gap: 20px}
+  .split .receipt-layout {grid-template-columns: minmax(0,1fr); grid-template-areas: "compose" "slip" "ledger" "balance"; gap: 20px}
   .split .account-slip {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 13px 17px 9px}
   .split .slip-head {grid-column: 1/-1}
   .split .slip-mark {top: 58px; right: 27px; height: 25px; width: 23px; background-size: 11px 8px}
   .split .account-slip .trip-total {grid-column: 1/-1; margin-top: 4px; font-size: clamp(2.2rem,8vw,2.6rem)}
   .split .account-slip .entry-count {margin: 0; padding: 4px 0}
   .split .slip-foot {border: 0; justify-self: end; margin: 0}
-  .split .sample-switch {min-height: 40px; font-size: .79rem}
+  .split .slip-foot .slip-members {min-height:44px}
   .split .compose-actions .intake-actions button, .split .compose-actions .entry-actions .primary, .split .compose-tools #manual {min-height: 44px}
   .split .example-menu summary, .split .balance-disclosure > summary {min-height: 44px}
   .split .receipt-layout .section-head {margin-bottom: 8px}
@@ -175,3 +219,28 @@ body.split {
   .split .compose-actions .intake-actions button {padding-inline: 5px}
   .split .compose-actions .entry-actions .primary {padding-inline: 9px}
 }
+.split .repayment-entry {margin-block:.4rem .75rem; color:#225346}
+.split #repayment-form {margin-block:16px 8px}
+.split #repayment-form .field {display:block; margin-block:10px 4px}
+.split #repayment-form select, .split #repayment-amount {width:100%; min-height:42px}
+.split .repayment-history {margin-top:14px; border-top:1px solid #d8e2dd; padding-top:10px}
+.split .repayment-history ul {list-style:none; padding:0}
+.split .repayment-history li {display:flex; justify-content:space-between; gap:12px; align-items:center; padding-block:6px}
+.split .repayment-history small {display:block; color:#52665f}
+.split #statement-image-panel {margin:12px 0 0; padding-top:14px; border-top:1px solid #c7d4c9}
+.split #statement-image {width:min(100%,420px); height:auto; border:1px solid #bdcabc; border-radius:4px; display:block; margin-inline:auto}
+.split #statement-image[hidden],.split .image-download[hidden] {display:none}
+.split #statement-image-pages {align-items:center; font-variant-numeric:tabular-nums}
+.split .image-download {display:inline-flex; align-items:center; min-height:40px; padding:0 12px; border:1px solid #47614c; border-radius:8px; color:#214632; font-weight:650; text-decoration:none}
+.split .voided-expenses {border-top:1px solid var(--hair); padding:10px 0; margin-top:8px; color:var(--dim)}
+.split .voided-expenses details {padding:7px 0}
+.split .expense-status-action {margin-inline-start:6px; color:#764c39}
+.split .expense-history {font-size:.85rem; padding-inline-start:1.3rem}
+.split .ledger-find {margin:4px 0 12px}
+.split .ledger-find label {font-size:.82rem; font-weight:650; color:var(--dim)}
+.split .ledger-find-input {display:flex; gap:6px; align-items:center}
+.split .ledger-find-input input {flex:1; min-width:0; margin:3px 0; padding:8px 10px; min-height:42px; border:1px solid var(--hair); border-radius:6px; font:inherit}
+.split .ledger-find .hint {margin:3px 0; font-size:.79rem}
+.split .ledger-pages {display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.85rem; padding-block:4px}
+.split .ledger-pages[hidden],.split .ledger-find[hidden] {display:none}
+.split .ledger-pages button,.split .ledger-find button {min-height:40px; padding-inline:9px}

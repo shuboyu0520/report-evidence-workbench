@@ -10,8 +10,32 @@ const SplitTools = (() => {
   function currencyCode(token) {
     if (/^(?:AUD|A\$|AU\$|澳元|澳币)$/i.test(token)) return 'AUD';
     if (/^(?:USD|US\$|美元|美金)$/i.test(token)) return 'USD';
-    if (/^(?:CNY|RMB|CN¥|¥|元|元人民币|人民币)$/i.test(token)) return 'CNY';
+    if (/^(?:CNY|RMB|CN¥|元|元人民币|人民币)$/i.test(token)) return 'CNY';
     return '';
+  }
+  function currencyEvidence(value) {
+    const text=value.normalize('NFKC');
+    const foreign=/(?<![a-z])(?:JPY|EUR|HKD|GBP|KRW|SGD|NZD|CAD)(?![a-z])|HK\$|JP¥|€|£|港[元币]|日[元币圓圆]|欧元|歐元|英镑|韓元|韩元|新西兰元|新加坡元|加元/i.exec(text);
+    if(foreign)return {code:'',unsafe:true,foreign:foreign[0],issue:'原币 '+foreign[0]+' 暂不支持。请保留原票，手动填写已核实的 AUD、CNY 或 USD 等值金额。'};
+    const codes=new Set();
+    const supported=/(?<![a-z])(?:AUD|USD|CNY|RMB)(?![a-z])|AU?\$|US\$|CN¥|澳[元币]|美[元金]|人民币|(?<=\d)\s*元/gi;
+    for(const match of text.matchAll(supported))codes.add(currencyCode(match[0].trim()));
+    codes.delete('');
+    const symbols=text.replace(/AU?\$|US\$|CN¥/gi,'');
+    const code=[...codes][0]||'',yen=symbols.includes('¥'),dollar=symbols.includes('$');
+    if(codes.size>1 || yen&&dollar || yen&&code&&code!=='CNY' || dollar&&code==='CNY')
+      return {code:'',unsafe:true,issue:'原始金额出现不同币种。请核对单笔的票面币种与金额，或将费用分别录入。'};
+    return {code,unsafe:false,issue:!code&&(yen||dollar)?'单凭 '+(yen?'¥':'$')+' 无法确认币种。请对照原票选择票面币种。':''};
+  }
+  const namedUnit='AUD|CNY|RMB|USD|澳元|澳币|美元|美金|人民币';
+  const exchangeClause=new RegExp('(?:按\\s*|汇率\\s*[:：]?\\s*)1\\s*('+namedUnit+')\\s*(?:兑(?:换)?|=|等于)\\s*(\\d{1,6}(?:\\.\\d{1,8})?)\\s*('+namedUnit+')\\s*(?:结算)?(?=\\s*[,，。;；]|\\s*$)','i');
+  function manualExchange(text) {
+    const match=exchangeClause.exec(text);
+    if(!match || Number(match[2])<=0)return null;
+    const bill=text.slice(0,match.index)+text.slice(match.index+match[0].length);
+    const from=currencyCode(match[1]),to=currencyCode(match[3]);
+    if(from===to || currencyEvidence(bill).code!==from)return null;
+    return {bill,fx:{currency:to,rate:match[2],source:'manual',date:null}};
   }
   function minor(value) {
     const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(String(value ?? '').trim());
@@ -50,7 +74,7 @@ const SplitTools = (() => {
     const n=minor(sign<0 ? value.slice(1) : value);
     return n===null || n===0 ? n : sign*n;
   }
-  function itemBreakdown(d) {
+  function itemBreakdown(d,explainRounding=false) {
     if(!Array.isArray(d.items) || !d.items.length || d.items.length>200)
       return {error:'请填写 1 至 200 条小票明细。'};
     if(Object.keys(d.split_values||{}).length) return {error:'逐项分摊无需填写整单份额。'};
@@ -64,12 +88,12 @@ const SplitTools = (() => {
       if(amount===null) return {error:label+'请填写行金额，最多两位小数。'};
       if(!Array.isArray(item.people) || !item.people.length || new Set(item.people).size!==item.people.length)
         return {error:label+'请勾选参与这项消费的成员。'};
-      const line=allocate(Math.abs(amount),item.people,item.people.map(()=>1));
+      const line=allocate(Math.abs(amount),item.people,item.people.map(()=>1),explainRounding);
       for(const share of line.shares) {
         if(amount<0 && share.cents) share.cents=-share.cents;
         amounts.set(share.id,(amounts.get(share.id)||0)+share.cents);
       }
-      itemShares.push({cents:amount,shares:line.shares});
+      itemShares.push({...line,cents:amount});
       total+=amount;
     }
     const delta=cents(d.amount)-total;
@@ -80,7 +104,13 @@ const SplitTools = (() => {
     if(weights.some(n=>n<0)) return {error:'有成员的折扣超过了其消费金额，请调整折扣的分摊人。'};
     return {itemShares,weights};
   }
+  function validExpenseDate(value) {
+    if(typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000'))return false;
+    const date=new Date(value+'T00:00:00Z');
+    return Number.isFinite(date.valueOf()) && date.toISOString().slice(0,10)===value;
+  }
   function problem(d, roster=members, breakdown) {
+    if(d.expense_date!=null && !validExpenseDate(d.expense_date))return '消费日期须是有效的年、月、日。';
     if (!String(d.description || '').trim()) return '请填写费用说明。';
     if (!cents(d.amount)) return '总金额须大于零，最多两位小数。';
     if (!currencies.includes(d.currency)) return '请选择币种。';
@@ -109,7 +139,7 @@ const SplitTools = (() => {
     }
     return '';
   }
-  function allocate(total,people,values) {
+  function allocate(total,people,values,explainRounding=false) {
     const shares=people.map((id,i)=>({id,cents:values[i]})).sort((a,b)=>a.id-b.id);
     const denominator=BigInt(values.reduce((a,b)=>a+b,0));
     const fractions=shares.map(share=>{
@@ -120,15 +150,20 @@ const SplitTools = (() => {
     const left=total-shares.reduce((sum,share)=>sum+share.cents,0);
     fractions.sort((a,b)=>b.remainder-a.remainder || a.share.id-b.share.id);
     for(let index=0;index<left;index++) fractions[index].share.cents++;
-    return {cents:total,shares};
+    const result={cents:total,shares};
+    if(explainRounding && left) {
+      result.rounding={fractional:fractions.filter(f=>f.remainder>0).map(f=>f.share.id),
+        extra:fractions.slice(0,left).map(f=>f.share.id)};
+    }
+    return result;
   }
-  function quote(d, roster=members) {
-    const breakdown=modeOf(d)==='items' ? itemBreakdown(d) : null;
+  function quote(d, roster=members, explainRounding=false) {
+    const breakdown=modeOf(d)==='items' ? itemBreakdown(d,explainRounding) : null;
     if (problem(d,roster,breakdown)) return null;
     const weights=breakdown ? breakdown.weights : readValues(d);
-    const original=allocate(cents(d.amount),d.people,weights);
+    const original=allocate(cents(d.amount),d.people,weights,explainRounding);
     if(breakdown) original.itemShares=breakdown.itemShares;
-    if(d.fx) original.settlement={currency:d.fx.currency,...allocate(convertedCents(d.amount,d.fx.rate),d.people,weights)};
+    if(d.fx) original.settlement={currency:d.fx.currency,...allocate(convertedCents(d.amount,d.fx.rate),d.people,weights,explainRounding)};
     return original;
   }
   function billTransfers(quote,payer) {
@@ -136,12 +171,13 @@ const SplitTools = (() => {
     return allocation.shares.filter(s=>s.id!==payer && s.cents>0)
       .map(s=>({from:s.id,to:payer,cents:s.cents}));
   }
-  function summarize(rows, roster, currency) {
+  function isVoided(entry) {return entry.statusHistory?.at(-1)?.action==='void';}
+  function summarize(rows, roster, currency, repayments=[]) {
     const balances=Object.fromEntries(roster.map(m=>[m.id,0]));
     const entries=[];
     let total=0;
     for (const entry of rows) {
-      if((entry.fx?.currency || entry.currency)!==currency) continue;
+      if(isVoided(entry) || (entry.fx?.currency || entry.currency)!==currency) continue;
       const original=quote(entry,roster);
       if(!original) continue;
       const allocation=original.settlement || original;
@@ -150,9 +186,16 @@ const SplitTools = (() => {
       balances[entry.payer]+=allocation.cents;
       for(const share of allocation.shares) balances[share.id]-=share.cents;
     }
+    const payments=repayments.filter(p=>p.currency===currency && !p.voidedAt);
+    for(const payment of payments) {
+      balances[payment.from]+=payment.cents;
+      balances[payment.to]-=payment.cents;
+    }
     const remaining={...balances};
-    const debtors=roster.filter(m=>balances[m.id]<0);
-    const creditors=roster.filter(m=>balances[m.id]>0);
+    // Imports can list members in any order. The same ledger must give the same counterparties.
+    const ordered=roster.slice().sort((a,b)=>a.id-b.id);
+    const debtors=ordered.filter(m=>balances[m.id]<0);
+    const creditors=ordered.filter(m=>balances[m.id]>0);
     const transfers=[];
     let i=0,j=0;
     while(i<debtors.length && j<creditors.length) {
@@ -164,7 +207,7 @@ const SplitTools = (() => {
       if(!remaining[from]) i++;
       if(!remaining[to]) j++;
     }
-    return {entries,total,balances,transfers};
+    return {entries,total,balances,transfers,payments};
   }
   // Replace literal names before parsing so punctuation and digits in a name
   // cannot become a money amount, a ratio, or part of a regex.
@@ -293,26 +336,24 @@ const SplitTools = (() => {
     roster=roster.filter(person=>person.active!==false);
     const original=raw.normalize('NFKC').trim()
       .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g,number=>number.replaceAll(',',''));
-    const {text,byToken}=tagMembers(original,roster);
+    const exchange=manualExchange(original);
+    const {text,byToken}=tagMembers(exchange?.bill||original,roster);
     const draft={description:'',amount:'',currency:'',payer:null,people:[],split_mode:'',split_values:{}};
     const stop=note=>({data:draft,blocked:true,note,trace:['校验费用笔数、币种与金额方向','需单独核对原始描述']});
     if (/\d\s*,\s*\d|\d+\.\d+\.|\d\s*(?:[万萬亿億千百]|[kmb](?![a-z]))/i.test(text))
       return stop('请将金额写成完整数字，例如 12000.00 澳元，并核对每人份额。');
     if (/分(?:成)?两笔|退款|退还|返现|不是|并非|没有付|没付|[−-]\s*\d/.test(text)) return stop('请分别录入单笔正向支出，核对付款人后重试。');
-    const currencyHints=[
-      ['AUD',/澳元|澳币|AUD|A\$/i],['USD',/美元|美金|USD|US\$/i],['CNY',/人民币|CNY|RMB|¥|￥/i]
-    ].filter(([,rx])=>rx.test(text));
-    if(currencyHints.length>1 || /港元|港币|日元|韩元|新西兰元|新加坡元|加元|欧元|英镑/.test(text))
-      return stop('当前账本支持 AUD、CNY、USD。请用一种受支持的币种录入。');
-    draft.currency=currencyHints[0]?.[0] || (/\d\s*元/.test(text)?'CNY':'');
+    const evidence=currencyEvidence(text);
+    draft.currency=evidence.code;
+    if(exchange)draft.fx=exchange.fx;
     const spec=splitDetails(text,roster,byToken);
     draft.split_mode=spec.mode;
     const amountRx=new RegExp('(?:AUD|CNY|RMB|USD|A\\$|US\\$|¥|￥)\\s*('+numberPattern+')|('+numberPattern+')\\s*(?:'+currencyPattern+')','gi');
     const amounts=[...spec.totalText.matchAll(amountRx)];
-    if(amounts.length>1) return stop('识别到多笔总金额，请分别录入。');
+    if(amounts.length>1 && !evidence.unsafe) return stop('识别到多笔总金额，请分别录入。');
     const lone=spec.totalText.match(/\d+(?:\.\d+)?/g) || [];
     const amount=amounts[0]?.[1] || amounts[0]?.[2] || (lone.length===1 ? lone[0]:null);
-    if(cents(amount)) draft.amount=major(cents(amount));
+    if(!evidence.unsafe && cents(amount)) draft.amount=major(cents(amount));
     const proxy=text.match(new RegExp('('+personPattern+'|[A-Za-z]+|[\\u3400-\\u9fff]{1,4})\\s*[替帮为](?='+personPattern+'|[A-Za-z])'));
     const payers=proxy ? [byToken.get(proxy[1])] : [...new Set(Array.from(text.matchAll(new RegExp('('+tokenPattern+')\\s*(?:先|来|已)?(?:垫[付了]?|支付|付[款了]?|买单|结账|出了)','g')),m=>byToken.get(m[1])))];
     if(payers.length===1 && payers[0]!=null && !/谁付|付款人不[明详]|不知.*付/.test(text)) draft.payer=payers[0];
@@ -339,14 +380,14 @@ const SplitTools = (() => {
     }
     const description=text.match(/晚[餐饭]|午[餐饭]|早[餐饭]|打车|车费|超市|食材|咖啡|住宿|房租|门票|电影|停车|奶茶|酒店|餐费|吃饭|水电|杂货|机票|民宿|打球/);
     draft.description=description?.[0] || (draft.split_mode!=='equal' && draft.amount ? original.split(/[,。;]/)[0].slice(0,100) : '');
-    const issue=problem(draft,roster);
+    const issue=evidence.issue||problem(draft,roster);
     return {data:draft,blocked:false,note:issue || '请核对各成员的分摊金额后入账。',trace:['识别原币总金额与付款人',draft.split_mode?'提取分摊方式：'+labels[draft.split_mode]:'分摊规则待说明',issue?'等待补全或更正字段':'按最小货币单位核对分摊总额']};
   }
   const samples=[
     {id:'example-taxi',description:'机场打车',amount:'37.50',currency:'AUD',payer:12,people:[12,13],split_mode:'exact',split_values:{12:'20.00',13:'17.50'},sample:true},
     {id:'example-breakfast',description:'出发前早餐',amount:'24.00',currency:'AUD',payer:11,people:[11,12,13],sample:true}
   ];
-  return {members,currencies,labels,modeOf,cents,lineCents,major,convertedCents,problem,quote,billTransfers,summarize,parse,samples,
-    moneyNumber,currencyToken,currencyCode};
+  return {members,currencies,labels,modeOf,cents,lineCents,major,convertedCents,validExpenseDate,problem,quote,billTransfers,summarize,isVoided,parse,samples,
+    moneyNumber,currencyToken,currencyCode,currencyEvidence};
 })();
 if (typeof module !== 'undefined') module.exports=SplitTools;

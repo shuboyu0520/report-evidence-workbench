@@ -6,7 +6,7 @@ from datetime import date as CalendarDate
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictInt, field_validator
 
 MEMBERS = {11: "小林", 12: "小周", 13: "小陈"}
 Mode = Literal["", "equal", "percentage", "ratio", "exact", "items"]
@@ -32,6 +32,16 @@ class BillItem(BaseModel):
     people: list[StrictInt]
 
 
+def valid_expense_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return False
+    try:
+        CalendarDate.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 class DraftFields(BaseModel):
     description: str = Field(default="", max_length=100)
     amount: str = Field(default="", max_length=14)
@@ -43,6 +53,14 @@ class DraftFields(BaseModel):
     items: list[BillItem] | None = Field(default=None, max_length=200)
     fx: BillExchange | None = None
     receipt: BillReceipt | None = None
+    expense_date: str | None = None
+
+    @field_validator("expense_date")
+    @classmethod
+    def check_expense_date(cls, value):
+        if value is not None and not valid_expense_date(value):
+            raise ValueError("消费日期须为有效的 YYYY-MM-DD。")
+        return value
 
 
 def hundredths(value):
@@ -310,30 +328,57 @@ def clarification_reason(text, members=MEMBERS):
     return ""
 
 
+_UNITS = {
+    "AUD": ("AUD", "A$", "AU$", "澳元", "澳币"),
+    "CNY": ("CNY", "RMB", "CN¥", "人民币", "元"),
+    "USD": ("USD", "US$", "美元", "美金"),
+}
+_CODES = {alias: code for code, aliases in _UNITS.items() for alias in aliases}
+_KNOWN = re.compile(r"(?<![a-z])(?:AUD|USD|CNY|RMB)(?![a-z])|AU?\$|US\$|CN¥|澳[元币]|美[元金]|人民币|(?<=\d)\s*元", re.I)
+_FOREIGN = re.compile(r"(?<![a-z])(?:JPY|EUR|HKD|GBP|KRW|SGD|NZD|CAD)(?![a-z])|HK\$|JP¥|€|£|港[元币]|日[元币圓圆]|欧元|歐元|英镑|韓元|韩元|新西兰元|新加坡元|加元", re.I)
+_RATE_UNIT = r"AUD|CNY|RMB|USD|澳元|澳币|美元|美金|人民币"
+_RATE_CLAUSE = re.compile(
+    rf"(?:按\s*|汇率\s*[:：]?\s*)1\s*({_RATE_UNIT})\s*(?:兑(?:换)?|=|等于)\s*"
+    rf"(\d{{1,6}}(?:\.\d{{1,8}})?)\s*({_RATE_UNIT})\s*(?:结算)?(?=\s*[,，。;；]|\s*$)", re.I
+)
+
+
+def currency_evidence(text):
+    """Return the evidenced currency, review prompt, and whether the amount also needs re-entry."""
+    if foreign := _FOREIGN.search(text):
+        return "", f"原币 {foreign[0]} 暂不支持。请保留原票，手动填写已核实的 AUD、CNY 或 USD 等值金额。", True
+    codes = {_CODES[match[0].strip().upper()] for match in _KNOWN.finditer(text)}
+    code = next(iter(codes), "")
+    symbols = re.sub(r"AU?\$|US\$|CN¥", "", text, flags=re.I)
+    yen, dollar = "¥" in symbols, "$" in symbols
+    if len(codes) > 1 or yen and dollar or yen and code not in ("", "CNY") or dollar and code == "CNY":
+        return "", "原始金额出现不同币种。请核对单笔的票面币种与金额，或将费用分别录入。", True
+    if not code and (yen or dollar):
+        return "", f"单凭 {'¥' if yen else '$'} 无法确认币种。请对照原票选择票面币种。", False
+    return code, "", False
+
+
+def explicit_exchange(text):
+    match = _RATE_CLAUSE.search(text)
+    if not match or not any(digit in "123456789" for digit in match[2]):
+        return text, None
+    bill = text[:match.start()] + text[match.end():]
+    source, target = _CODES[match[1].upper()], _CODES[match[3].upper()]
+    if source == target or currency_evidence(bill)[0] != source:
+        return text, None
+    return bill, BillExchange(currency=target, rate=match[2], source="manual")
+
+
 def extract_bill_fields(text, members=MEMBERS):
     text, by_token = _tag_members(text, members)
     clauses = re.split(r"[,。;!]", text)
-    total_clause = next((s for s in clauses if TOTAL.search(s)), "")
     totals = [m[1] for s in clauses for m in TOTAL.finditer(s)]
     if not totals:
         # A standalone “房租 120 元” heading is common; assignment clauses never supply the total.
         heading = re.search(rf"({NUMBER})\s*(?:{UNIT})", clauses[0], re.I)
         if heading and not PAIR.search(PAYER.sub("付款 ", clauses[0])):
             totals = [heading[1]]
-            total_clause = clauses[0]
-    currencies = {
-        key
-        for key, pattern in [
-            ("CNY", r"人民币|CNY|RMB|¥"),
-            ("AUD", r"澳[元币]|\bAUD\b|A\$"),
-            ("USD", r"美[元金]|\bUSD\b|US\$"),
-        ]
-        if re.search(pattern, text, re.I)
-    }
-    if not currencies and re.search(r"[0-9]\s*元", total_clause):
-        currencies.add("CNY")
-    if re.search(r"港[币元]|日[币元]|欧元|英镑|加元|新加坡元|韩元", text):
-        currencies.clear()
+    unit, _, unsafe = currency_evidence(text)
     payers = {m[1] for m in PAYER.finditer(text)}
     proxy = PROXY.search(text)
     if proxy:
@@ -366,8 +411,8 @@ def extract_bill_fields(text, members=MEMBERS):
     return DraftFields(
         description=label[0] if label else "",
         people=people,
-        amount=totals[0] if len(totals) == 1 else "",
-        currency=currencies.pop() if len(currencies) == 1 else "",
+        amount=totals[0] if len(totals) == 1 and not unsafe else "",
+        currency=unit,
         payer=by_token.get(payers.pop()) if len(payers) == 1 else None,
     )
 

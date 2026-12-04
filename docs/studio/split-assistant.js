@@ -1,6 +1,6 @@
 'use strict';
 const SplitAssistant = (() => {
-  const {cents, major, moneyNumber, currencyToken, currencyCode} =
+  const {cents, major, moneyNumber, currencyToken, currencyCode, currencyEvidence} =
     typeof module==='undefined' ? SplitTools : require('./split-tools.js');
   const paidAmount=new RegExp('(?<![\\d.,−-])(?:(?<prefix>'+currencyToken+')\\s*(?<front>'+moneyNumber+
     ')(?![\\d.]|,\\d)|(?<back>'+moneyNumber+')\\s*(?<suffix>'+currencyToken+'))','gi');
@@ -11,10 +11,11 @@ const SplitAssistant = (() => {
   const headcounts={一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
 
   function askedCurrency(question,fallback) {
-    const mentioned=new Set(Array.from(question.matchAll(currencyOnly),m=>currencyCode(m[0])).filter(Boolean));
-    return mentioned.size===1 ? [...mentioned][0] : mentioned.size>1 ? '' : fallback;
+    const evidence=currencyEvidence(question);
+    return evidence.issue?'':evidence.code||fallback;
   }
   function exchangeTarget(question,base) {
+    if(currencyEvidence(question).foreign)return '';
     const direction=question.match(/(?:换(?:算)?[为成到]|折合(?:成|为)?|兑(?:成|为|换为)?|用)([^，。？?]{1,18})/);
     const directed=direction && askedCurrency(direction[1],'');
     if(directed) return directed;

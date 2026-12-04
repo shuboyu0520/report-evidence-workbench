@@ -15,13 +15,19 @@
   <link rel="stylesheet" href="studio/split-ledger-finish.css">
   <script defer src="studio/common.js"></script>
   <script defer src="studio/split-tools.js"></script>
+  <script defer src="studio/split-personal-statement.js"></script>
+  <script defer src="studio/split-statement-images.js"></script>
+  <script defer src="studio/split-repayments.js"></script>
+  <script defer src="studio/split-backup.js"></script>
+  <script defer src="studio/split-activities.js"></script>
   <script defer src="studio/split-store.js"></script>
+  <script defer src="studio/document-ocr.js"></script>
   <script defer src="studio/split-receipts.js"></script>
   <script defer src="studio/split-assistant.js"></script>
   <script defer src="studio/split.js"></script>
 </head>
 <body class="split">
-  <a class="skip-link" href="#compose">跳到记账</a>
+  <a class="skip-link work-skip" href="#expense-text">跳到记账</a>
   <header class="mast">
     <div class="mast-in">
       <a class="wordmark" href="splitagent.html" aria-label="SplitAgent 小组账本首页"><span class="brand-stamp" aria-hidden="true"></span>SplitAgent</a>
@@ -30,35 +36,25 @@
         <a href="#ledger-title">账单明细</a>
         <a href="#balances-title">结算</a>
       </nav>
-      <a class="repo-link" href="https://github.com/shuboyu0520/report-evidence-workbench">GitHub <span aria-hidden="true">↗</span></a>
       <button class="install-button" type="button" id="install-app" aria-haspopup="dialog">安装 App</button>
     </div>
   </header>
   <main class="ledger-wrap">
     <header class="book-heading">
-      <h1 id="wallet-title">小组账本</h1>
-      <span class="device-note" id="storage-mode">此设备上的账本</span>
+      <div class="book-identity"><h1 id="wallet-title">小组账本</h1><button type="button" id="open-activities" aria-haspopup="dialog" hidden>切换活动</button></div>
+      <span class="device-note" id="storage-mode">保存在此设备</span>
     </header>
     <noscript><p>请启用 JavaScript 以创建草稿或查看账本。</p></noscript>
     <div class="ledger-grid receipt-layout">
-      <section class="account-slip" aria-labelledby="total-title">
-        <span class="slip-mark" aria-hidden="true"></span>
-        <div class="slip-head">
-          <h2 id="total-title"><span class="account-title">小组总支出</span><span class="sample-title">示例账单合计</span></h2>
-          <label class="currency-control"><span class="sr-only">查看币种</span><select id="currency-view" aria-label="查看币种"><option>AUD</option><option>CNY</option><option>USD</option></select></label>
-        </div>
-        <strong class="trip-total" id="total">—</strong>
-        <span class="entry-count" id="entry-count"></span>
-        <div class="slip-foot"><label class="sample-switch"><input id="show-samples" type="checkbox">计入示例账单</label></div>
-      </section>
       <section class="workspace-card composer" aria-labelledby="new-title">
         <div class="section-head">
-          <h2 id="new-title">记一笔</h2>
-          <span class="runtime" id="engine">设备规则提取</span>
+          <h2 id="new-title">记一笔共同开销</h2>
+          <span class="runtime" id="engine">本机解析</span>
         </div>
+        <div class="saved-strip" id="empty-roster" hidden><div><strong>谁一起分账？</strong><small>添加你和同行人的称呼，记账时就能直接选人。</small></div><button type="button" id="add-first-member">添加成员</button></div>
         <form id="compose">
           <label class="sr-only" for="expense-text">谁垫付，多少钱，怎么分？</label>
-          <textarea id="expense-text" rows="2" maxlength="600" required placeholder="写下谁垫付、花了多少钱，以及这笔费用怎么分。"></textarea>
+          <textarea id="expense-text" rows="2" maxlength="600" required placeholder="谁垫了多少钱？写下费用和一起分摊的人。"></textarea>
           <div class="compose-actions">
             <div class="intake-actions">
               <button type="button" id="open-receipt" aria-haspopup="dialog"><span class="intake-icon camera-icon" aria-hidden="true"></span>拍小票</button>
@@ -77,9 +73,9 @@
         </form>
         <div id="saved-strip" class="saved-strip" hidden><div><small>已保存草稿</small><strong id="saved-title"></strong></div><button type="button" id="restore-draft">继续编辑</button><button type="button" id="delete-draft">删除</button></div>
         <div id="split-status" class="notice" role="status"></div>
-        <div class="saved-strip" id="empty-roster" hidden><div><strong>账本里还没有在组成员</strong><small>先添加付款人和需要分摊的组员，也可以先保存费用草稿。</small></div><button type="button" id="add-first-member">添加成员</button></div>
+        <p id="tab-edit-hint" class="hint" hidden>关闭标签页前，请生成并保存草稿。</p>
         <form class="receipt" id="draft" hidden aria-labelledby="review-title">
-          <div class="receipt-head"><h3 id="review-title">核对分账草稿</h3><span class="pill" id="draft-state"></span></div>
+          <div class="receipt-head"><h3 id="review-title" tabindex="-1" aria-describedby="draft-hint">核对分账草稿</h3><span class="pill" id="draft-state"></span></div>
           <p id="draft-hint" class="hint"></p>
           <div class="bill-tools"><button type="button" id="draft-receipt">拍照或选图</button><button type="button" id="draft-assistant">问这笔账</button><button type="button" id="draft-members">添加或管理成员</button></div>
           <div id="draft-evidence"></div>
@@ -90,6 +86,9 @@
             <label class="field">票面总额<input id="amount" type="text" inputmode="decimal" autocomplete="off" required></label>
             <label class="field">票面币种<select id="currency" required><option value="">选择币种</option><option>AUD</option><option>CNY</option><option>USD</option></select></label>
           </div>
+          <details id="expense-date-fields" class="trace"><summary>补记消费日期（选填）</summary>
+            <label class="field">实际消费日期<input id="expense-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+          </details>
           <fieldset class="checks" id="participants"><legend>参与分摊的成员</legend></fieldset>
           <label class="field split-picker">分摊方式<select id="split-mode" required><option value="">选择分摊方式</option><option value="items">按小票明细</option><option value="equal">均分</option><option value="exact">指定金额</option><option value="percentage">按百分比</option><option value="ratio">按份数</option></select></label>
           <div id="split-values"></div>
@@ -116,26 +115,99 @@
           <div class="entry-actions"><button id="confirm" class="primary" type="submit">确认入账</button><button type="button" id="save-draft">保存草稿</button><button type="button" id="discard">取消</button></div>
         </form>
       </section>
-      <section class="workspace-card summary-card" aria-labelledby="balances-title">
-        <div class="section-head"><h2 id="balances-title">结算</h2><button type="button" class="manage-members" id="manage-members" disabled>管理成员</button></div>
-        <div class="settlement-box"><h3>谁该付给谁</h3>
-          <details class="settlement-preview"><summary aria-controls="settlement">查看示例转账</summary></details>
-          <p class="settlement-empty">记下第一笔费用后，这里会列出转账金额。</p>
-          <p id="settlement"></p>
+      <section class="account-slip" aria-labelledby="total-title">
+        <span class="slip-mark" aria-hidden="true"></span>
+        <div class="slip-head">
+          <h2 id="total-title">已入账支出</h2>
+          <label class="currency-control"><span class="sr-only">查看币种</span><select id="currency-view" aria-label="查看币种"><option>AUD</option><option>CNY</option><option>USD</option></select></label>
         </div>
-        <details class="balance-disclosure"><summary>成员余额 <span class="member-count" id="member-count"></span></summary><div class="crew"><span class="crew-faces" id="crew-faces" aria-hidden="true"></span><span id="crew-names"></span></div><div id="balances"></div></details>
+        <strong class="trip-total" id="total">—</strong>
+        <span class="entry-count" id="entry-count"></span>
+        <div class="slip-foot" id="slip-members" hidden><span class="crew-faces" id="crew-faces" aria-hidden="true"></span><button type="button" id="manage-members" class="slip-members" disabled>管理同行人</button></div>
       </section>
       <section class="workspace-card ledger-card" aria-labelledby="ledger-title">
         <div class="section-head"><h2 id="ledger-title">账单明细</h2><span id="ledger-unit" class="currency-unit"></span></div>
-        <div id="ledger" aria-live="polite"></div>
+        <div class="ledger-find" id="ledger-find" hidden>
+          <label for="ledger-search">查找账单</label>
+          <div class="ledger-find-input"><input id="ledger-search" type="search" placeholder="费用、成员或金额" maxlength="100" autocomplete="off" aria-controls="ledger voided-list"><button type="button" id="clear-ledger-search" hidden>清除</button></div>
+          <p id="ledger-matches" class="hint" role="status"></p><div id="ledger-other-currencies"></div>
+        </div>
+        <div id="ledger"></div>
+        <div id="ledger-currency-hint" hidden></div>
+        <nav id="ledger-pages" class="ledger-pages" aria-label="有效账单分页" hidden><button type="button" id="ledger-prev">上一页</button><span id="ledger-page"></span><button type="button" id="ledger-next">下一页</button></nav>
+        <details class="voided-expenses" id="voided-expenses" hidden><summary id="voided-summary">已作废费用</summary><div id="voided-list"></div>
+          <nav id="voided-pages" class="ledger-pages" aria-label="已作废账单分页" hidden><button type="button" id="voided-prev">上一页</button><span id="voided-page"></span><button type="button" id="voided-next">下一页</button></nav>
+        </details>
+        <details class="sample-gallery" id="show-samples"><summary>看看一张分好的账单</summary><div id="sample-ledger"></div></details>
+      </section>
+      <section class="workspace-card summary-card" aria-labelledby="balances-title">
+        <div class="section-head"><h2 id="balances-title">谁该付给谁</h2><button type="button" id="open-statement" hidden>导出清单</button></div>
+        <div class="settlement-box"><p id="settlement"></p></div>
+        <button type="button" class="repayment-entry" id="open-repayments" aria-haspopup="dialog" hidden>登记线下还款</button>
+        <p id="service-settlement-hint" class="hint" hidden>此会话提供转账建议。设备版账本还可登记已发生的线下还款。</p>
+        <details class="balance-disclosure"><summary>成员余额 <span class="member-count" id="member-count"></span></summary><div class="crew"><span id="crew-names"></span></div><div id="balances"></div></details>
       </section>
     </div>
+    <footer class="ledger-footer"><button type="button" id="open-backup" aria-haspopup="dialog">账本备份</button><a href="https://github.com/shuboyu0520/report-evidence-workbench">查看项目源码 <span aria-hidden="true">↗</span></a></footer>
   </main>
   <nav class="app-bar" aria-label="分账快捷入口">
     <a href="#new-title">记一笔</a>
     <a href="#ledger-title">账单</a>
-    <button type="button" id="assistant-tab" aria-haspopup="dialog">AI 助手</button>
+    <a href="#balances-title">结算</a>
   </nav>
+  <dialog class="tool-dialog" id="repayment-dialog" aria-labelledby="repayment-title">
+    <div class="dialog-top"><h2 id="repayment-title">线下还款</h2><button type="button" class="dialog-close" id="close-repayments" aria-label="关闭还款记录">×</button></div>
+    <p class="hint">钱款到账后再登记。此操作仅在活动账本记一笔，不会转账或发起收款。</p>
+    <form id="repayment-form">
+      <label class="field">付款人与收款人<select id="repayment-pair" required></select></label>
+      <label class="field" for="repayment-amount" id="repayment-unit"></label>
+      <input required type="text" id="repayment-amount" inputmode="decimal" autocomplete="off" aria-describedby="repayment-limit">
+      <p class="hint" id="repayment-limit"></p>
+      <button type="submit" class="primary">确认已线下还款</button>
+    </form>
+    <button type="button" id="review-repayment" hidden>查看最新待还金额</button>
+    <p class="hint" id="repayment-status" role="status"></p>
+    <section class="repayment-history" aria-label="还款记录"><h3 id="repayment-history-title">还款记录</h3><ul id="repayment-history"></ul></section>
+  </dialog>
+  <dialog class="tool-dialog" id="statement-dialog" aria-labelledby="statement-title">
+    <div class="dialog-top"><h2 id="statement-title">小组结算清单</h2><button type="button" class="dialog-close" id="close-statement" aria-label="关闭结算清单">×</button></div>
+    <label class="statement-recipient" for="statement-recipient">清单发给谁<select id="statement-recipient"><option value="group">全组 · 总结算</option></select></label>
+    <p class="hint" id="statement-privacy">全组清单包含同行人的称呼和建议转账金额。</p>
+    <label class="statement-option" id="statement-detail-option"><input type="checkbox" id="statement-details">附上每笔费用名称、垫付人及金额</label>
+    <label class="sr-only" for="statement-text">将要导出的清单全文</label>
+    <textarea id="statement-text" rows="10" readonly spellcheck="false"></textarea>
+    <div class="entry-actions"><button type="button" class="primary" id="copy-statement">复制清单</button><button type="button" id="download-statement">保存文本</button><button type="button" id="preview-statement-image" aria-expanded="false" aria-controls="statement-image-panel">预览分享图</button></div>
+    <section id="statement-image-panel" aria-label="核对分享图片" hidden>
+      <img id="statement-image" alt="当前对账单分享图">
+      <p class="hint" id="statement-image-note" role="status"></p>
+      <nav class="entry-actions" aria-label="图片页码" id="statement-image-pages" hidden>
+        <button type="button" id="statement-image-prev">上一张</button><span id="statement-image-page"></span><button type="button" id="statement-image-next">下一张</button>
+      </nav>
+      <div class="entry-actions"><a id="save-statement-image" class="image-download" download>保存 PNG</a><button type="button" id="print-statement-images" hidden>打印完整清单</button></div>
+    </section>
+    <p id="statement-status" class="hint" role="status"></p>
+  </dialog>
+  <dialog class="tool-dialog" id="backup-dialog" aria-labelledby="backup-title">
+    <div class="dialog-top"><h2 id="backup-title">账本备份</h2><button type="button" class="dialog-close" id="close-backup" aria-label="关闭账本备份">×</button></div>
+    <p class="hint" id="backup-info">备份包含当前活动的成员、费用、小票凭证、还款记录和已保存的草稿。可从文件恢复到本机空账本或新活动，整个过程都在浏览器内完成。</p>
+    <div id="backup-actions">
+      <p class="backup-privacy">文件未经加密，可能包含姓名和小票照片。请仅保存到自己的设备。</p>
+      <div class="entry-actions"><button type="button" class="primary" id="save-backup">下载备份</button><button type="button" id="pick-backup">选择备份文件</button><input type="file" accept=".json,application/json" id="backup-file" hidden></div>
+      <div id="backup-without-pictures" hidden><p class="hint">账单、还款、草稿和小票识别文字都会保留。此文件无法还原小票图片，原账本里的图片仍可查看。</p><button type="button" id="save-ledger-only">仅下载账目（不含票图）</button></div>
+      <div id="backup-preview" hidden><h3>待恢复的账本</h3><p id="backup-counts"></p><p id="backup-totals"></p><button type="button" class="primary" id="restore-backup" disabled>确认恢复到当前空账本</button>
+        <details id="restore-as-activity"><summary>恢复为独立活动</summary><form id="import-activity"><label class="field">新活动名称<input id="import-activity-name" maxlength="80" required placeholder="例如：周末聚餐"></label><button type="submit">新建活动并恢复</button></form></details>
+      </div>
+    </div>
+    <p class="hint" id="backup-message" role="status" aria-live="polite"></p>
+  </dialog>
+  <dialog class="tool-dialog" id="activities-dialog" aria-labelledby="activities-title">
+    <div class="dialog-top"><h2 id="activities-title">活动账本</h2><button type="button" class="dialog-close" id="close-activities" aria-label="关闭活动账本">×</button></div>
+    <p class="hint">每个活动单独保存成员、费用和草稿。</p>
+    <form id="switch-activity" class="activity-form"><label class="field">已有活动<select id="activity-list"></select></label><button type="submit">打开活动</button></form>
+    <form id="create-activity" class="activity-form"><label class="field">新活动名称<input id="activity-name" maxlength="80" required placeholder="例如：周末聚餐"></label><button type="submit" class="primary">新建并打开</button></form>
+    <details class="activity-rename"><summary>修改当前活动名称</summary><form id="rename-activity" class="activity-form"><label class="field">当前活动名称<input id="renamed-activity" maxlength="80" required></label><button type="submit">保存名称</button></form></details>
+    <p class="hint" id="activity-message" role="status"></p>
+  </dialog>
   <dialog class="tool-dialog" id="install-dialog" aria-labelledby="install-title">
     <div class="dialog-top"><h2 id="install-title">安装 SplitAgent</h2><button class="dialog-close" type="button" id="close-install" aria-label="关闭安装说明">×</button></div>
     <dl class="install-steps">
@@ -146,24 +218,31 @@
   </dialog>
   <dialog class="tool-dialog" id="receipt-dialog" aria-labelledby="receipt-title">
     <div class="dialog-top"><h2 id="receipt-title">拍照读账单</h2><button class="dialog-close" type="button" id="close-receipt" aria-label="关闭账单识别">×</button></div>
-    <p class="hint">请拍清品名、价格和实付总额。识别后，可以逐项选择谁参与分摊。<a href="studio/itemized-receipt-example.png" target="_blank" rel="noopener">查看示例小票</a></p>
+    <p class="hint">拍清品名、价格和实付总额。首次识别需要联网下载约 9 MB 的组件，照片在本设备读取。</p>
     <div class="entry-actions receipt-actions">
       <button type="button" class="primary" id="take-photo">打开相机</button>
       <button type="button" id="choose-image">选择图片</button>
+      <button type="button" id="try-receipt-example">试读示例小票</button>
+      <button type="button" id="cancel-receipt-scan" hidden>停止识别</button>
       <input id="receipt-camera" type="file" accept="image/*" capture="environment" hidden>
       <input id="receipt-image" type="file" accept="image/*" hidden>
     </div>
     <img id="receipt-preview" alt="待核对的账单照片" hidden>
     <p class="notice" id="receipt-status" role="status"></p>
     <label class="field" for="receipt-text">票面文字</label>
-    <textarea id="receipt-text" rows="4" placeholder="识别结果会显示在这里。也可以粘贴票面文字。"></textarea>
+    <textarea id="receipt-text" rows="4" placeholder="粘贴一张小票截图，或直接填写票面文字。"></textarea>
     <div class="receipt-evidence" id="receipt-evidence" hidden>
-      <strong id="receipt-amount"></strong>
+      <strong id="receipt-amount" tabindex="-1"></strong>
       <small id="receipt-source"></small>
     </div>
     <div id="receipt-items" hidden>
       <label><input type="checkbox" id="use-receipt-items">用识别出的明细逐项分账</label>
       <ul id="receipt-item-list"></ul>
+      <p id="receipt-gap" class="hint" hidden></p>
+      <div id="receipt-adjustments" hidden>
+        <label><input type="checkbox" id="use-receipt-adjustments">已核对原票，加入以下费用或优惠</label>
+        <ul class="entry-items" id="receipt-adjustment-list" aria-label="原票对应行与计入金额"></ul>
+      </div>
       <p id="receipt-item-notice" class="hint"></p>
     </div>
     <div id="receipt-no-items" hidden>

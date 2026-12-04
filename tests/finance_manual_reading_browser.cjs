@@ -1,0 +1,61 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {chromium}=require('playwright');
+
+async function main(){
+  const [url,pdf]=process.argv.slice(2);
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'}),posts=[],errors=[];
+    page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(url);
+    const input=page.locator('#report-file'),q=page.locator('#report-question');
+    await input.setInputFiles({name:'local-notes.txt',mimeType:'text/plain',buffer:Buffer.from('Unrelated first page.\fPortfolio income was 37 units in this sample. Travel reimbursement is a separate category.\fDo not share THIS PRIVATE TRAILING PAGE.')});
+    await q.fill('无相关资料的微型卫星问题');
+    await page.locator('#report-ask').click();
+    await page.locator('#report-find-source:visible').click();
+    let modal=page.locator('dialog[open]'), kw=modal.locator('[data-view=keyword]');
+    assert.ok(await kw.evaluate(n=>n===document.activeElement));
+    await kw.fill('Portfolio income');await kw.press('Enter');
+    await modal.getByText('第 2 / 3 页',{exact:true}).waitFor();
+    assert.equal(await modal.locator('[data-view=return]').isVisible(),false);
+    assert.match(await modal.locator('[data-view=matched-text]').innerText(),/37 units/);
+    assert.equal(await modal.locator('[data-view=text] mark').innerText(),'Portfolio income');
+    await modal.locator('[data-view=save-match]').click();
+    await modal.locator('[data-view=save-feedback]').getByText(/已加入/).waitFor();
+    await modal.locator('[data-view=next]').click();
+    assert.equal(await modal.locator('[data-view=match-clip]').isVisible(),false);
+    await modal.locator('[data-view=previous]').click();
+    await modal.getByRole('button',{name:'已摘录 · 待核对'}).waitFor();
+    await kw.fill('no occurrence');await kw.press('Enter');
+    await modal.getByText(/未找到这个词/).waitFor();
+    assert.equal(await modal.locator('[data-view=match-clip]').isVisible(),false);
+    await page.keyboard.press('Escape');await page.locator('#finance-notebook > summary').click();
+    await page.locator('#notebook-format').selectOption('csv');
+    const dl=page.waitForEvent('download');await page.locator('#notebook-export').click();
+    const csv=await fs.readFile(await (await dl).path(),'utf8');
+    assert.match(csv,/无相关资料的微型卫星问题/);assert.match(csv,/原文摘录 · 待核对/);
+    assert.match(csv,/Portfolio income was 37 units/);assert.doesNotMatch(csv,/PRIVATE TRAILING|Unrelated first page/);
+    await input.setInputFiles(pdf);await page.locator('#report-view-source').click();
+    modal=page.locator('dialog[open]');await modal.locator('canvas:visible').waitFor();
+    await modal.locator('.source-tools > summary').click();
+    await modal.locator('[data-view=destination]').fill('81');
+    await modal.locator('[data-view=destination]').press('Enter');
+    await modal.getByRole('button',{name:'阅读文字',exact:true}).click();
+    const txt=modal.locator('[data-view=text]:visible');
+    await txt.filter({hasText:/Client\s+incentives/i}).waitFor();
+    assert.match(await txt.innerText(),/16,114/);
+    assert.equal(await modal.locator('[data-view=zoom]').isVisible(),false);
+    await modal.getByRole('button',{name:'返回原页',exact:true}).click();
+    await modal.locator('canvas:visible').waitFor();
+    assert.equal(await modal.locator('[data-view=position]').innerText(),'第 81 / 127 页');
+    await page.keyboard.press('Escape');
+    await page.locator('#report-ask').click();
+    await page.locator('.answer-state').waitFor();
+    assert.deepEqual(posts,[]);assert.deepEqual(errors,[]);
+    console.log('PASS manual reading after missing evidence, keyboard search, saved visible passage only, current-page binding, pending CSV, original PDF p.81 selectable text and return to the same table.');
+  } finally {await browser.close();}
+}
+main().catch(err=>{console.error(err);process.exitCode=1;});

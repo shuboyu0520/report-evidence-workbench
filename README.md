@@ -2,17 +2,29 @@
 
 用中文查询英文财报，核对回答中的金额、期间、单位和出处。工作台会展示原始答复、PDF 物理页码与引文，方便检查某个数字取自哪一行。
 
-Ask questions in Chinese against an English earnings release. Try the public Alphabet statement and verify the answer on the original page, or upload your own report. The local service also supports Ollama.
+Start with a question from the daily news, open a public filing or add your own, and check the answer against the original page. The local service also supports Ollama.
 
 ## 在手机或电脑上使用
 
-[打开 SplitAgent 分账](https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html) · [拍照读账单](https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html#scan) · [问分账助手](https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html#assistant) · [打开财报证据工作台](https://shuboyu0520.github.io/report-evidence-workbench/evidence-review.html)
+在 Windows 上体验本次改版，双击同目录的「打开财报工作台.cmd」或「打开分账账本.cmd」。两者使用 Python 3 和同一台电脑的固定本地地址。其他系统可运行 `python3 preview.py finance` 或 `python3 preview.py split`。预览只监听本机，关闭服务器窗口即可停止。浏览器账本按地址保存，同一浏览器下次从同一入口打开可以继续使用。
+
+第一次体验时，可以在财报首页选 Alphabet，点“查 2024 营业收入”，再对照官方 PDF 第 5 页。分账可先添加同行人，粘贴一张小票，核对每道菜由谁分摊，最后预览其中一人的清单。
+
+**独立部署与升级**　把两个静态 ZIP 分别解压到 HTTPS 站点的目录，保留包内结构。例如用 `/reports/` 打开财报，用 `/expenses/` 打开分账。本机预览可使用 localhost。安装时从对应目录打开，浏览器会为两款产品建立各自的应用身份。用新版覆盖旧子目录后，若旧快捷方式打开的页面不对，可直接访问原目录，从该页重新安装。
+
+如需保留现有资料，升级时请继续使用原浏览器及相同的协议、主机和端口。同一产品在同一来源的两个目录共用该浏览器里的历史资料，正式版和演示版如需各有一套数据，请使用不同子域名或不同本地端口。迁移前可从「账本备份」逐个活动下载备份，在新地址的空账本或新活动中导入。财报底稿可按公司导出 JSON，预览后在新设备上恢复摘录和复核记录。私有财报原件请另行保管，需要核对时重新选取原 PDF。
+
+**查财报**　首页先显示每日公告。可以选腾讯控股、小米集团或 Alphabet 开始查，也可添加自己的原件，或在问题框粘贴截图。回答附原页链接；可比较的数值会提供同一原表行的上期对照。用中文搜英文表格时，可以选取文件中实际出现的英文行名。要请同事复核，只需在底稿里选好公司和“仍缺依据”，再导出。
+
+**补记旅行账**　在草稿里展开“补记消费日期”可填写实际消费日。发生日和入账日分别保留。重新打开活动会记住所选币种，账单多时可按费用、成员或金额查找。拍照、选择图片和粘贴小票均先进入校对。
+
+**在线体验**　从财报首页选择公告或直接查询公开年报。带案例编号的财报入口也提供该题的原始记录。分账可从文字记账开始，或直接打开小票识别与助手。[打开财报工作台](https://shuboyu0520.github.io/report-evidence-workbench/evidence-review.html) · [打开 SplitAgent](https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html) · [拍照读账单](https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html#scan) · [问分账助手](https://shuboyu0520.github.io/report-evidence-workbench/splitagent.html#assistant)
 
 - **分账**　在「管理成员」里添加、改名、移出或恢复同行人。用中文记一笔费用，或手动选择均分、指定金额、百分比、按份数。可以先保存草稿，下次打开继续填。已入账的费用也能编辑，保存后会重新计算余额和结算建议。移出成员会保留对方参与过的账单和欠款。取消勾选「显示示例账单」即可只看自己的记录。AUD、CNY、USD 分币种统计。
 - **按小票明细分账**　拍照或从相册选图后，对照原票核对品名、各行金额和实付总额。有漏项可以手动补填。逐项勾选参与的人，再选垫付人，即可看到这笔账里谁应还多少钱。例如菜品 90 元由三人分，饮料 30 元由其中两人分，三人各承担 45、45、30 元。缩略图和分摊明细随账单保存。首次识别会按需加载约 8.5 MB 的 OCR 组件。[下载示例小票](docs/studio/itemized-receipt-example.png)
 - **跨币种分账**　票面和结算可分别选择 AUD、CNY、USD。填入实际汇率或联网取带日期的参考汇率，只向服务发送币种对。系统锁定本单汇率，先将总额换算并四舍五入到分，再按原约定分配尾分。小组余额只记一次结算币种。[Frankfurter 汇率来源](https://frankfurter.dev/)
-- **AI 分账助手**　在账单里点「问这笔账」，可以补充「小周垫付，小林和小陈均分」，也可以问「换成人民币，每人多少」。助手读取当前草稿，核对缺项、调用分摊工具，等用户确认后入账。公开版使用设备端 BGE 中文语义模型识别分摊建议和工具意图，首次使用这类问法需加载约 35 MB。价格工具还可试算折扣和小费。自托管版可连接 Ollama。
-- **财报**　第一次使用可点击「试用公开财报」，在 Alphabet 年度利润表上查数，再打开公告第 5 页核对。读者也可以上传自己的报告。静态网页版在浏览器内提取和检索原文。
+- **AI 分账助手**　在草稿中补齐垫付人和分摊人，也可以问「按份数分，每人多少」。助手提供分摊明细，确认后入账。公开版使用设备端 BGE 中文语义模型识别分摊建议和工具意图，首次使用这类问法需加载约 35 MB。价格工具还可试算折扣和小费。自托管版可连接 Ollama。
+- **财报**　从首页公告选择问题后，可以打开对应的公开年报，也可添加自己的 PDF、文本或截图。在「从原表选指标」里选择报表已有的年度和指标。找到了数值就查看对应的原表，证据不足时可打开原件选取引文，在「我的核对底稿」记录人工核对的结论和依据。
 - **手机**　在 SplitAgent 点击「安装 App」。iPhone 可从 Safari 分享菜单选「添加到主屏幕」，Android 可从兼容浏览器安装。账本保存在当前设备的浏览器里。应用完成缓存后支持离线记账，识别和语义问答所需的文件会在各自首次使用时缓存。
 
 五家公司的十道查数原题从 **4/10 提升至 10/10**。修复前为 4 对、1 错、5 拒答。复测使用相同文件与问题，逐题核对原始表行、期间、正负号和金额单位。[AMD 修复前后](https://shuboyu0520.github.io/report-evidence-workbench/evidence-review.html#cohort=amd&case=AMD01) · [六道失例分析及复现方法](evaluation/tech-reader-repair.md)
@@ -37,7 +49,7 @@ Ask questions in Chinese against an English earnings release. Try the public Alp
 | 创建分账会话 | `POST /api/studio/session` | 客户端保存响应的会话 Cookie，各会话账本隔离 |
 | 查看和添加成员 | `GET /api/studio/members`、`POST /api/studio/members` | 新成员可作为付款人或分摊人 |
 | 改名、移出和恢复成员 | `PUT /api/studio/members/{id}` | 提交当前版本和更新字段，成员 ID 继续关联历史账单 |
-| 提取费用 | `POST /api/studio/drafts/parse` | 提交 `{"text":"小林付了 96 澳元买晚餐，三个人均摊。"}`。配置 Ollama 时返回模型字段和校验步骤 |
+| 提取费用 | `POST /api/studio/drafts/parse` | 提交 `{"text":"晚餐共 96 澳元，三个人均摊。"}`。配置 Ollama 时返回模型字段和校验步骤 |
 | 助手工具选择 | `POST /api/studio/assistant` | 提交 `{"question":"我想看看室友该把垫款还给谁","has_draft":false}`，返回受限工具名或使用说明。客户端执行只读计算或填入待确认草稿 |
 | 预览分摊 | `POST /api/studio/drafts/quote` | 输入核对后的字段，返回每位组员的整数分值 |
 | 保存和继续草稿 | `GET /api/studio/draft`、`PUT /api/studio/draft`、`DELETE /api/studio/draft` | 每个会话保存一份待处理草稿，确认入账前不计入余额 |

@@ -19,7 +19,7 @@ def fields():
 
 def test_single_foreign_receipt_roundtrip_edit_and_legacy_retry(app):
     c = TestClient(app)
-    c.post("/api/studio/session")
+    c.post("/api/studio/session?roster=example")
     receipt = {"source": "TOTAL AUD 62.41", "amount": "62.41", "currency": "AUD", "image": ""}
     data = {**fields(), "currency": "AUD", "amount": "62.41", "receipt": receipt,
             "payer": 12, "fx": {"currency": "CNY", "rate": "4.70", "source": "manual"}}
@@ -45,7 +45,7 @@ def test_single_foreign_receipt_roundtrip_edit_and_legacy_retry(app):
 
 def test_save_draft_keeps_recognized_rows_when_switching_to_whole_bill(app):
     client = TestClient(app)
-    client.post("/api/studio/session")
+    client.post("/api/studio/session?roster=example")
     rows = [{"description": "双人餐" * 20, "amount": "1.00", "people": []} for _ in range(120)]
     draft = {"id": str(uuid4()), "data": fields(), "parkedItems": rows, "parkedFromScan": True}
     saved = client.put("/api/studio/draft", json={"version": 0, "draft": draft})
@@ -56,7 +56,7 @@ def test_save_draft_keeps_recognized_rows_when_switching_to_whole_bill(app):
 def test_draft_is_separate_from_posting_and_scoped_to_session(app):
     a, b = TestClient(app), TestClient(app)
     for client in (a, b):
-        assert client.post("/api/studio/session").status_code == 200
+        assert client.post("/api/studio/session?roster=example").status_code == 200
     assert 'name="studio-runtime" content="service"' in a.get("/studio/splitagent.html").text
     assert 'name="studio-runtime" content="service"' in a.get("/studio/evidence-review.html").text
     assert a.post("/api/studio/drafts/parse", json={"text": "分两笔录入。"}).json()["blocked"]
@@ -83,7 +83,7 @@ def test_draft_is_separate_from_posting_and_scoped_to_session(app):
 ])
 def test_invalid_quote_never_creates_entry(app, field, value):
     client = TestClient(app)
-    client.post("/api/studio/session")
+    client.post("/api/studio/session?roster=example")
     data = {**fields(), field: value}
     assert client.post("/api/studio/drafts/quote", json=data).status_code == 422
     assert client.post("/api/studio/entries", json={"id": str(uuid4()), "data": data}).status_code == 422
@@ -92,7 +92,7 @@ def test_invalid_quote_never_creates_entry(app, field, value):
 
 def test_concurrent_confirmation(app):
     client = TestClient(app)
-    cookie = client.post("/api/studio/session").cookies.get("studio_session")
+    cookie = client.post("/api/studio/session?roster=example").cookies.get("studio_session")
     payload = {"id": str(uuid4()), "data": fields()}
 
     def confirm(_):
@@ -111,7 +111,7 @@ def test_assistant_route_validates_tools_and_keeps_ledger_read_only(tmp_path, mo
     c = TestClient(api)
     body = {"question": "我想把已经垫出去的钱理一下", "has_draft": False}
     assert c.post("/api/studio/assistant", json=body).status_code == 401
-    c.post("/api/studio/session")
+    c.post("/api/studio/session?roster=example")
 
     async def suggest(config, system, data, events):
         assert data == body
@@ -142,7 +142,7 @@ def test_assistant_route_validates_tools_and_keeps_ledger_read_only(tmp_path, mo
 ])
 def test_uneven_preview_commit_and_reread(app, mode, values, expected):
     c = TestClient(app)
-    c.post("/api/studio/session")
+    c.post("/api/studio/session?roster=example")
     data = {**fields(), "split_mode": mode, "split_values": dict(zip(["11", "12", "13"], values))}
     quoted = c.post("/api/studio/drafts/quote", json=data).json()
     assert [s["cents"] for s in quoted["shares"]] == expected
@@ -168,7 +168,7 @@ def test_uneven_preview_commit_and_reread(app, mode, values, expected):
 ])
 def test_incomplete_allocations_do_not_change_ledger(app, mode, values):
     c = TestClient(app)
-    c.post("/api/studio/session")
+    c.post("/api/studio/session?roster=example")
     data = {**fields(), "split_mode": mode, "split_values": values}
     assert c.post("/api/studio/drafts/quote", json=data).status_code == 422
     assert c.post("/api/studio/entries", json={"id": str(uuid4()), "data": data}).status_code == 422
@@ -187,6 +187,7 @@ def test_incomplete_allocations_do_not_change_ledger(app, mode, values):
 ])
 def test_uneven_extraction_uses_original_terms(app, sentence, mode, expected):
     c = TestClient(app)
+    c.post("/api/studio/session?roster=example").raise_for_status()
     response = c.post("/api/studio/drafts/parse", json={"text": sentence}).json()
     assert not response["blocked"]
     data = response["data"]
@@ -207,13 +208,14 @@ def test_uneven_extraction_uses_original_terms(app, sentence, mode, expected):
 ])
 def test_unclear_bill_never_becomes_a_ready_draft(app, sentence):
     c = TestClient(app)
+    c.post("/api/studio/session?roster=example").raise_for_status()
     result = c.post("/api/studio/drafts/parse", json={"text": sentence}).json()
     assert result["blocked"] or c.post("/api/studio/drafts/quote", json=result["data"]).status_code == 422
 
 
 def test_itemized_receipt_keeps_selected_diners_on_one_expense(app):
     client = TestClient(app)
-    client.post("/api/studio/session")
+    client.post("/api/studio/session?roster=example")
     uid = str(uuid4())
     data = {**fields(), "payer": 11, "people": [12, 13], "amount": "22.01", "split_mode": "items",
             "items": [{"description": "菜", "amount": "20.01", "people": [13, 12]},
@@ -241,7 +243,7 @@ def test_itemized_receipt_keeps_selected_diners_on_one_expense(app):
 
 def test_itemized_post_rejects_missing_or_ineligible_consumers(app):
     client = TestClient(app)
-    client.post("/api/studio/session")
+    client.post("/api/studio/session?roster=example")
     base = {**fields(), "amount": "12", "people": [12], "split_mode": "items"}
     for selected in ([], [12, 12], [13], [99]):
         row = {"description": "饮料", "amount": "12", "people": selected}

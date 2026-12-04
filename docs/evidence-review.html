@@ -4,31 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="studio-runtime" content="device">
-  <meta name="theme-color" content="#173c32">
+  <meta name="theme-color" content="#172e46">
   <title>财报查证</title>
   <link rel="manifest" href="studio/reports.webmanifest">
   <link rel="apple-touch-icon" href="studio/reports-180.png">
   <link rel="icon" href="studio/reports-192.png">
   <link rel="stylesheet" href="studio/ui.css">
   <link rel="stylesheet" href="studio/financial-workbench.css">
-  <script>
-    function openArchiveLink() {
-      if (/^#cohort=[a-z0-9-]+(?:&[a-z]+=[a-z0-9-]+)*$/i.test(location.hash)) {
-        location.replace('archive-review.html' + location.search + location.hash);
-      }
-    }
-    openArchiveLink();
-    window.addEventListener('hashchange', openArchiveLink);
-  </script>
+  <link rel="stylesheet" href="studio/source-page-viewer.css">
   <script defer src="studio/common.js"></script>
-  <script defer src="studio/split-tools.js"></script>
-  <script defer src="studio/split-receipts.js"></script>
+  <script defer src="studio/document-ocr.js"></script>
+  <script defer src="studio/finance-notebook.js"></script>
   <script defer src="studio/financial-workbench.js"></script>
 </head>
 <body class="finance-workbench">
+  <a class="work-skip" href="#report-question">跳到财报提问</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="evidence-review.html"><span class="brand-mark" aria-hidden="true"><i></i></span> 财报查证</a>
+      <nav class="work-nav" aria-label="财报查证导航"><a href="#daily-brief">财经公告</a><a href="#report-question">查财报</a></nav>
       <span id="report-runtime"></span>
     </div>
   </header>
@@ -37,12 +31,39 @@
     <section id="daily-brief" class="daily-brief" aria-labelledby="daily-title">
       <header class="daily-heading">
         <div><h1 id="daily-title">每日财经选题</h1><span id="daily-edition"></span></div>
-        <a class="question-shortcut" href="#report-question">直接提问 <span aria-hidden="true">↓</span></a>
       </header>
+      <p id="linked-case" class="linked-case" hidden>
+        <a id="linked-case-link"><span id="linked-case-title"></span><span aria-hidden="true"> →</span></a>
+      </p>
+      <script>
+        (() => {
+          const titles = new Map([
+            ['#cohort=expedia-replay&case=E09', '查看 Expedia 自由现金流错例与复测'],
+            ['#cohort=amd&case=AMD01', '查看 AMD 集团营收的原表案例']
+          ]);
+          const row = document.getElementById('linked-case');
+          const link = document.getElementById('linked-case-link');
+          function showLinkedCase() {
+            const title = titles.get(location.hash);
+            row.hidden = !title;
+            if (!/^#cohort=[a-z0-9-]+(?:&[a-z]+=[a-z0-9-]+)*$/i.test(location.hash)) return;
+            const archive = 'archive-review.html' + location.search + location.hash;
+            if (!title) {
+              location.replace(archive);
+              return;
+            }
+            link.href = archive;
+            document.getElementById('linked-case-title').textContent = title;
+          }
+          showLinkedCase();
+          window.addEventListener('hashchange', showLinkedCase);
+        })();
+      </script>
       <p id="daily-status" class="help" role="status">正在读取最新一期…</p>
       <fieldset id="daily-controls" hidden>
         <legend class="sr-only">选择问题填入提问框</legend>
         <ul id="daily-list"></ul>
+        <button type="button" id="daily-more" class="text-button" aria-controls="daily-list" aria-expanded="false" hidden>展开其余公告</button>
       </fieldset>
       <div id="daily-sources" class="daily-sources" hidden>
         <a href="https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/" target="_blank" rel="noopener noreferrer">香港金管局新闻稿 ↗</a>
@@ -53,30 +74,69 @@
     <form id="report-form" class="workspace">
       <div class="question-column">
       <header class="intro">
-        <h2>查财报，看原文</h2>
-        <p>写下你要核对的问题，附上财报或截图。</p>
+        <h2>查一份财报</h2>
+        <p>添加报告，写下想核对的指标、年份或季度。</p>
       </header>
       <section class="writing-sheet" id="report-question-panel" aria-label="财报问题">
         <label class="sr-only" for="report-question">财报问题</label>
-        <textarea id="report-question" rows="2" maxlength="800" required placeholder="这家公司第三季度的营收是多少？"></textarea>
+        <textarea id="report-question" rows="2" maxlength="800" autocomplete="off" aria-describedby="question-draft-hint" required placeholder="2024 年合并营业收入是多少？也可直接粘贴财报截图。"></textarea>
         <div class="sheet-toolbar">
           <div class="attachment-actions">
-            <label class="upload-button"><span class="upload-symbol" aria-hidden="true">＋</span><span id="report-file-label">添加财报</span><input id="report-file" type="file" aria-labelledby="report-file-label" accept=".pdf,.txt,application/pdf,text/plain"></label>
+            <label class="upload-button"><span class="upload-symbol" aria-hidden="true">＋</span><span id="report-file-label">添加财报</span><input id="report-file" type="file" aria-labelledby="report-file-label" aria-describedby="report-source-status report-ask-status" accept=".pdf,.txt,application/pdf,text/plain"></label>
             <label class="upload-button"><span>添加截图</span><input id="report-photo" type="file" aria-label="添加财报截图" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
           </div>
-          <button id="report-ask" type="submit" class="primary">查找答案</button>
+          <button id="report-ask" type="submit" class="primary" aria-describedby="report-ask-status">查找答案</button>
+        </div>
+        <div id="public-filing-choice" class="public-filing-choice" hidden>
+          <span>手头没有财报？</span>
+          <button id="public-filing-read" type="button" class="text-button"></button>
+          <small id="public-filing-size"></small>
+          <a id="public-filing-fallback" hidden target="_blank" rel="noopener noreferrer">打开官方 PDF ↗</a>
+        </div>
+        <div id="question-draft-notice" hidden>
+          <span id="question-draft-hint" class="help" role="status"></span>
+          <button id="question-draft-discard" type="button" class="text-button" hidden>放弃草稿</button>
         </div>
         <p id="report-source-status" class="help" role="status"></p>
+        <div id="metric-tools" class="metric-tools" hidden>
+          <button id="metric-discover" type="button" class="text-button" aria-controls="metric-panel" aria-expanded="false">从原表选指标</button>
+          <div id="metric-panel" class="metric-panel" hidden>
+            <p id="metric-status" class="help" role="status"></p>
+            <div id="metric-choices" class="metric-choices" hidden>
+              <label>报告期<select id="metric-period"></select></label>
+              <label>指标<select id="metric-name"></select></label>
+              <button id="metric-use" type="button" class="secondary">查这个指标</button>
+            </div>
+            <button id="metric-original" type="button" class="text-button" hidden>打开这份原文</button>
+          </div>
+        </div>
         <p id="report-ask-status" class="help" role="status"></p>
+        <div id="scan-recovery" class="scan-recovery" hidden>
+          <p id="scan-hint" class="help"></p>
+          <p class="help">校对后点“摘录到待核对”，再关闭原页或刷新。</p>
+          <label>原件页码 <select id="scan-page"></select></label>
+          <button id="scan-open" class="text-button" type="button">打开并摘录此页</button>
+        </div>
+        <div class="query-progress" id="query-progress" hidden>
+          <progress id="query-pages" aria-label="已读取的报告页数" hidden></progress>
+          <button type="button" class="text-button" id="query-stop">停止查找</button>
+        </div>
       </section>
+      <p id="report-runtime-note" class="runtime-note"></p>
+      <button type="button" id="service-mode-open" class="text-button" hidden>设置查证方式</button>
       <details class="question-tools">
         <summary>提问辅助与文件说明</summary>
+        <div id="service-mode-field" class="service-mode-field" hidden>
+          <label><input type="checkbox" id="service-enabled" aria-describedby="service-mode-help"> 需要时使用站点服务</label>
+          <p id="service-mode-help" class="help">在当前页面启用后，本地查不到答案时，可将文件和问题发往此站点。使用提问辅助时，会发送问题与填写的资料信息。</p>
+        </div>
         <div class="prompt-actions">
           <label class="upload-button">从图片读问题<input id="question-photo" type="file" aria-label="从图片读问题" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
           <button id="report-clarify" type="button" class="secondary">帮我写清楚</button>
         </div>
-        <p class="help">可将文件拖入提问框。支持带文字的 PDF、UTF-8 TXT、JPG、PNG 和 WebP，每份文件最多 15 MiB。</p>
+        <p class="help">可将文件拖入提问框。带文字的 PDF 支持至 32 MiB、500 页，超过 15 MiB 仅在本浏览器读取。UTF-8 TXT、JPG、PNG 和 WebP 支持至 15 MiB。</p>
         <p id="report-capability" class="help"></p>
+        <p class="help">刷新本标签可恢复手写问题。已选财报需重新添加同一原件。公告选题、截图及校对文字不会随问题草稿保存。关闭标签可能丢失草稿。</p>
       </details>
       <p id="report-clarify-status" class="help" role="status"></p>
       <div id="report-suggestion" class="subpanel" hidden>
@@ -90,7 +150,8 @@
           <label id="report-ocr-label" for="report-ocr-text">识别结果，核对后使用</label>
           <a id="report-ocr-image" target="_blank" rel="noopener noreferrer">打开原图</a>
         </div>
-        <textarea id="report-ocr-text" rows="5" maxlength="40000" placeholder="在此修正文字、数字和表格分隔。"></textarea>
+        <textarea id="report-ocr-text" rows="5" maxlength="40000" autocomplete="off" aria-describedby="report-ocr-privacy" placeholder="在此修正文字、数字和表格分隔。"></textarea>
+        <p class="help" id="report-ocr-privacy">刷新会清除原图和这段校对文字。需要留存时，请先复制文字。</p>
         <div class="prompt-actions">
           <button id="report-ocr-use" type="button" class="secondary">使用已核对文字</button>
           <button id="report-ocr-cancel" type="button" class="text-button">取消</button>
@@ -98,24 +159,43 @@
       </div>
       </div>
       <div class="source-column">
-        <div class="public-report">
-          <h2>公开财报</h2>
-          <a class="report-cover" href="https://s206.q4cdn.com/479360582/files/doc_financials/2024/q4/2024q4-alphabet-earnings-release.pdf#page=5" target="_blank" rel="noopener noreferrer" aria-label="打开 Alphabet 2024 财年业绩公告，合并利润表原文第 5 页">
-            <span class="report-cover-leaf">
-              <span class="report-cover-title"><span lang="en">Alphabet</span><span>财年业绩公告</span></span>
-              <span class="cover-year">2024</span>
-              <span class="report-original">合并利润表 · 原文第 5 页 <span aria-hidden="true">↗</span></span>
-            </span>
-          </a>
-          <button type="button" id="report-example" class="report-example"><span>试用公开财报</span><span>查 2024 年营业收入 <span aria-hidden="true">→</span></span></button>
-        </div>
+        <section id="research-lead" class="research-lead" aria-labelledby="research-lead-title" hidden>
+          <div class="research-lead-heading"><h2 id="research-lead-title">选题来源</h2><button type="button" class="text-button" id="research-unlink">解除关联</button></div>
+          <p><a id="research-article" target="_blank" rel="noopener noreferrer"></a> <span id="research-publisher"></span></p>
+          <div id="research-guide" hidden>
+            <p id="research-where"></p>
+            <a id="research-example" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+        </section>
+        <section class="public-report" aria-labelledby="public-report-title">
+          <header class="filing-library-head">
+            <h2 id="public-report-title">公开财报</h2>
+            <label><span class="sr-only">选择上市公司</span>
+              <select id="filing-company">
+                <option value="alphabet">Alphabet</option>
+                <option value="tencent">腾讯控股</option>
+                <option value="xiaomi">小米集团</option>
+              </select>
+            </label>
+          </header>
+          <div class="filing-entry">
+            <p id="filing-title">2024 财年业绩公告</p>
+            <p id="filing-scope">合并利润表摘录 · 2023、2024 年度栏 · 百万美元</p>
+            <div class="filing-actions">
+              <button type="button" id="report-example" class="text-button">查 2024 年营业收入 →</button>
+              <a id="filing-official" href="https://s206.q4cdn.com/479360582/files/doc_financials/2024/q4/2024q4-alphabet-earnings-release.pdf#page=5" target="_blank" rel="noopener noreferrer">官方 PDF 第 5 页 ↗</a>
+            </div>
+          </div>
+        </section>
         <div id="report-source" class="source-chip" hidden>
           <p><strong id="report-source-name"></strong><span id="report-source-meta"></span>
             <a id="report-source-image" target="_blank" rel="noopener noreferrer" hidden>打开原图</a></p>
+          <button id="report-view-source" type="button" class="text-button">阅读原件</button>
           <button id="report-remove" type="button" class="text-button">移除</button>
         </div>
         <details id="report-source-fields" hidden>
           <summary>编辑资料信息</summary>
+          <p class="help">刷新后若曾手动修改报告期或名称，请重新填写。</p>
           <div class="metadata">
             <label>公司或资料名称<input id="report-company" maxlength="100"></label>
             <label>报告期 <span>选填</span><input id="report-period" maxlength="60" placeholder="如 2025 年度"></label>
@@ -123,13 +203,76 @@
           </div>
         </details>
       <section id="report-answer-card" class="answer-card" aria-labelledby="answer-title" hidden>
-        <div class="section-head"><h2 id="answer-title" tabindex="-1">答案</h2><button id="report-copy" type="button" class="text-button" hidden>复制答案和出处</button></div>
-        <p id="report-copy-status" class="help" role="status"></p>
+        <div class="section-head"><h2 id="answer-title" tabindex="-1">查证结果</h2></div>
         <article id="report-answer" aria-live="polite" hidden></article>
+        <button id="report-compare" type="button" class="text-button" hidden></button>
+        <button id="report-find-source" type="button" class="text-button" hidden>在原文中查找关键词</button>
         <div id="report-evidence" class="evidence" hidden><h3 id="report-evidence-title">原文引用</h3><div id="report-citations"></div></div>
+        <div class="note-actions">
+          <button id="notebook-save" type="button" class="primary" hidden>加入核对底稿</button>
+          <a id="notebook-open" href="#finance-notebook" hidden>查看底稿</a>
+          <button id="report-download" type="button" class="secondary">下载查证摘录</button>
+          <button id="report-copy" type="button" class="text-button" hidden>复制答案和出处</button>
+        </div>
+        <p id="notebook-save-help" class="help" role="status"></p>
+        <p id="report-copy-status" class="help" role="status"></p>
       </section>
       </div>
     </form>
+    <details id="finance-notebook" class="finance-notebook" hidden>
+      <summary><strong>我的核对底稿</strong><span id="notebook-count">0 条摘录</span></summary>
+      <div class="notebook-body">
+        <p id="notebook-privacy" class="help">底稿在此浏览器保存摘录与原件指纹。下次核对上传的 PDF 或 TXT 时，请重新选择原文件。</p>
+        <p id="notebook-empty" class="help">查到结果后，可保存有依据的答案，也可摘录一段原文留待核对。</p>
+        <div class="notebook-filters">
+          <label id="notebook-scope-field" class="notebook-scope" hidden>资料范围 <select id="notebook-scope"></select></label>
+          <label id="notebook-review-field" class="notebook-scope" hidden>复核状态
+            <select id="notebook-review-filter"><option value="">全部摘录</option><option value="pending">尚未人工核对</option><option value="needs_source">仍缺依据</option><option value="checked">已对照原文</option></select>
+          </label>
+        </div>
+        <div id="notebook-removed" class="notebook-removed" hidden>
+          <span id="notebook-removed-label" role="status"></span>
+          <button type="button" class="text-button" id="notebook-undo">撤销移除</button>
+        </div>
+        <ol id="notebook-items"></ol>
+        <nav id="notebook-pages" aria-label="底稿翻页" hidden>
+          <button type="button" id="notebook-prev" class="text-button">上一页</button>
+          <span id="notebook-page" aria-live="polite"></span>
+          <button type="button" id="notebook-next" class="text-button">下一页</button>
+        </nav>
+        <div class="notebook-export-options" id="notebook-export-options" hidden>
+          <label>文件格式 <select id="notebook-format"><option value="text">文本 TXT</option><option value="csv">表格 CSV（Excel / WPS）</option><option value="print">打印 / 另存 PDF</option><option value="backup">可恢复的底稿备份 JSON</option></select></label>
+          <button id="notebook-export" class="secondary" type="button" hidden>导出底稿</button>
+        </div>
+        <p id="notebook-status" class="help" role="status"></p>
+        <div id="notebook-transfer" class="notebook-transfer">
+          <label class="upload-button">导入底稿备份<input id="notebook-import" type="file" accept=".json,application/json" aria-label="导入底稿备份"></label>
+          <div id="notebook-import-preview" hidden>
+            <strong id="notebook-import-summary"></strong>
+            <p class="help">仅添加本机缺少的摘录，重复项沿用本机的复核记录。打开私有原页时仍需选择原件。</p>
+            <button id="notebook-import-confirm" type="button" class="secondary">确认添加</button>
+            <button id="notebook-import-cancel" type="button" class="text-button">取消</button>
+          </div>
+          <p id="notebook-import-status" class="help" role="status"></p>
+        </div>
+      </div>
+    </details>
   </main>
+  <dialog id="notebook-review" aria-labelledby="review-title">
+    <form id="review-form">
+      <h2 id="review-title">人工复核记录</h2>
+      <p id="review-source" class="help"></p>
+      <blockquote id="review-quote"></blockquote>
+      <label for="review-decision">复核结论</label>
+      <select id="review-decision" required>
+        <option value="checked">已对照原文</option><option value="needs_source">仍缺依据</option>
+      </select>
+      <label for="review-comment">核对说明</label>
+      <textarea id="review-comment" rows="3" maxlength="600" required placeholder="写下核对了哪一行，或还缺哪项依据。"></textarea>
+      <p class="help">这条说明会随摘录导出。原始引文和系统查证状态分别保留。</p>
+      <p id="review-feedback" class="help" role="status"></p>
+      <div class="review-actions"><button id="review-cancel" type="button" class="secondary">取消</button><button id="review-submit" type="submit" class="primary">保存复核记录</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

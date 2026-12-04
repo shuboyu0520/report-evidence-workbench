@@ -23,8 +23,14 @@ test('missing participants, conflicting currencies and refunds need clarificatio
   const missing = parse('小周付了 88 澳元的超市账单。参与人还没确定。');
   assert.deepEqual(missing.data.people,[]);
   assert.equal(quote(missing.data),null);
-  for (const sentence of ['早餐 30 澳元，晚餐 60 澳元，分两笔。','小陈付了 10 港元买咖啡，全组均分。',
-    '收到退款 -16 元。','小陈付 AUD 5 美元，全组均分。']) assert.equal(parse(sentence).blocked,true);
+  for (const sentence of ['早餐 30 澳元，晚餐 60 澳元，分两笔。','收到退款 -16 元。']) assert.equal(parse(sentence).blocked,true);
+  for (const sentence of ['小陈付了 10 港元买咖啡，全组均分。','小陈付 AUD 5 美元，全组均分。']) {
+    const review=parse(sentence);
+    assert.equal(review.blocked,false);
+    assert.equal(review.data.currency,'');
+    assert.equal(review.data.amount,'');
+    assert.equal(quote(review.data),null);
+  }
 });
 
 test('parse handwritten prices, named percentages and ordered shares as a single expense', () => {
