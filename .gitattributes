@@ -7,3 +7,6 @@ evaluation/hyatt-reader-blind.json text eol=lf
 # Preserve the exact bytes of the third-party mobile runtimes and models.
 docs/studio/vendor/bge/* -text
 docs/studio/vendor/ocr/* -text
+# The service worker verifies PDF.js against the LF bytes served on GitHub Pages.
+docs/studio/vendor/pdf.min.mjs text eol=lf
+docs/studio/vendor/pdf.worker.min.mjs text eol=lf

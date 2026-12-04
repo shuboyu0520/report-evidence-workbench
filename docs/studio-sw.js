@@ -1,7 +1,7 @@
 'use strict';
 // Only the public application shell is cached. Original user files and API responses are excluded.
 const prefix='agent-studio:'+self.registration.scope+':';
-const cacheName=prefix+'2026-12-04.reader.6';
+const cacheName=prefix+'2026-12-04.reader.7';
 // The model and language packs are byte-identical across these app releases.
 const modelCacheName = prefix + 'models-eb9edf2d2f9a';
 const compatibleShells = [prefix + '2026-12-04.handovers1', prefix + '2026-12-04.visual2'];
@@ -63,8 +63,8 @@ const productInventory = {
       "studio/reports-512.png"
     ],
     "runtime": {
-      "studio/vendor/pdf.min.mjs": "41e15f1149b7f3e97310ee9f3af1096d65d4b6631af060a99050ce2f953fbf56",
-      "studio/vendor/pdf.worker.min.mjs": "408051b08f905b6bc779283df51bf9ca7f3595064d7fbc51f9df0a1fdd2950d6"
+      "studio/vendor/pdf.min.mjs": "2221020ea508479dcc1221f36f2731656339230097c69ba1f78802832c0ad685",
+      "studio/vendor/pdf.worker.min.mjs": "51a2fd1ea47f1a9b0814e65e0c336c739c54957795ee774e8f93cb81e8028dd1"
     },
     "notices": [
       "studio/vendor/PDFJS-LICENSE.txt"
