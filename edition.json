@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
   "items": [
     {
+      "title": "﻿金管局推出7天离岸人民币流动资金投标安排",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261207-3/",
+      "published_at": "2026-12-07T00:00:00+08:00",
+      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
+    },
+    {
+      "title": "香港最新外汇储备资产数字",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261207-4/",
+      "published_at": "2026-12-07T00:00:00+08:00",
+      "question": "财报中的汇兑损益有多少，公司如何管理外币风险？"
+    },
+    {
       "title": "Federal Reserve Board announces approval of application by First Bancorp",
       "source": "美联储",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261204a.htm",
       "published_at": "2026-12-04T21:30:00+00:00",
-      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
-    },
-    {
-      "title": "外汇基金咨询委员会辖下货币发行委员会2026年10月26日会议纪录",
-      "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261204-3/",
-      "published_at": "2026-12-04T00:00:00+08:00",
-      "question": "财报中的汇兑损益有多少，公司如何管理外币风险？"
-    },
-    {
-      "title": "于2027年到期的基础建设零售债券系列的第四个付息日息率",
-      "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261203-6/",
-      "published_at": "2026-12-03T00:00:00+08:00",
-      "question": "投资附注是否单列债券利息收入？若有，金额列在哪一行？"
+      "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
     }
   ]
 }
