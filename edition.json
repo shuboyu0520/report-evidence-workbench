@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
   "items": [
     {
+      "title": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
+      "source": "美联储",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
+      "published_at": "2026-12-11T16:00:00+00:00",
+      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
+    },
+    {
       "title": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",
       "source": "美联储",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm",
       "published_at": "2026-12-10T16:45:00+00:00",
-      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
-    },
-    {
-      "title": "Federal Reserve issues FOMC statement",
-      "source": "美联储",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
-      "published_at": "2026-12-09T19:00:00+00:00",
       "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
     },
     {
-      "title": "调整基本利率",
+      "title": "金管局与银联国际推出「转数快x银联二维码支付」服务",
       "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261210-3/",
-      "published_at": "2026-12-10T00:00:00+08:00",
-      "question": "财报披露了多少浮息借款，利率变动会怎样影响利息支出？"
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261211-3/",
+      "published_at": "2026-12-11T00:00:00+08:00",
+      "question": "报告期内哪些经营指标与这一主题有关，可以在哪里找到原始数据？"
     }
   ]
 }
