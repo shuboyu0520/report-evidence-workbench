@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
   "items": [
     {
+      "title": "香港年金公司与乐善堂携手举办公众教育活动 推广退休规划资讯",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261216-3/",
+      "published_at": "2026-12-16T00:00:00+08:00",
+      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
+    },
+    {
       "title": "香港交易所与金管局推出衍生产品收市后交易时段数码支付方案",
       "source": "香港金融管理局",
       "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261215-5/",
       "published_at": "2026-12-15T00:00:00+08:00",
-      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
-    },
-    {
-      "title": "外汇基金票据投标结果",
-      "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261215-4/",
-      "published_at": "2026-12-15T00:00:00+08:00",
-      "question": "财报中的汇兑损益有多少，公司如何管理外币风险？"
+      "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
     },
     {
       "title": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
       "source": "美联储",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
       "published_at": "2026-12-11T16:00:00+00:00",
-      "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
+      "question": "报告期内哪些经营指标与这一主题有关，可以在哪里找到原始数据？"
     }
   ]
 }
