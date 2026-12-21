@@ -1,9 +1,16 @@
 {
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
   "items": [
+    {
+      "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+      "source": "美联储",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm",
+      "published_at": "2026-12-21T21:00:00+00:00",
+      "question": "银行报告披露的资本充足率和风险加权资产分别是多少？"
+    },
     {
       "title": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
       "source": "美联储",
@@ -17,13 +24,6 @@
       "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261218-6/",
       "published_at": "2026-12-18T00:00:00+08:00",
       "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
-    },
-    {
-      "title": "储值支付工具持牌人所发行的储值支付工具计划的统计资料",
-      "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261218-5/",
-      "published_at": "2026-12-18T00:00:00+08:00",
-      "question": "报告期内哪些经营指标与这一主题有关，可以在哪里找到原始数据？"
     }
   ]
 }
