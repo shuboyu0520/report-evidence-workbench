@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
@@ -12,18 +12,18 @@
       "question": "银行报告披露的资本充足率和风险加权资产分别是多少？"
     },
     {
-      "title": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
-      "source": "美联储",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm",
-      "published_at": "2026-12-17T20:30:00+00:00",
-      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
+      "title": "外汇基金票据投标结果",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261222-3/",
+      "published_at": "2026-12-22T00:00:00+08:00",
+      "question": "财报中的汇兑损益有多少，公司如何管理外币风险？"
     },
     {
-      "title": "2026年第3季在香港发行的支付卡的统计资料",
+      "title": "香港金融管理局与印尼中央银行举行高级别双边会议并宣布落实印尼盾和离岸人民币双边货币交易框架",
       "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261218-6/",
-      "published_at": "2026-12-18T00:00:00+08:00",
-      "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261221-5/",
+      "published_at": "2026-12-21T00:00:00+08:00",
+      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
     }
   ]
 }
