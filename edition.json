@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
   "items": [
     {
+      "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+      "source": "美联储",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+      "published_at": "2026-12-30T19:00:00+00:00",
+      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
+    },
+    {
       "title": "Agencies release annual asset-size thresholds under Community Reinvestment Act regulations",
       "source": "美联储",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm",
       "published_at": "2026-12-29T19:00:00+00:00",
-      "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
-    },
-    {
-      "title": "金融管理专员对圆币钱包科技有限公司违反《支付系统及储值支付工具条例》采取纪律处分行动",
-      "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261229-4/",
-      "published_at": "2026-12-29T00:00:00+08:00",
       "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
     },
     {
-      "title": "外汇基金票据投标结果",
+      "title": "香港金融管理局《专刊》（2026年第三期）",
       "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261229-3/",
-      "published_at": "2026-12-29T00:00:00+08:00",
-      "question": "财报中的汇兑损益有多少，公司如何管理外币风险？"
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261230-4/",
+      "published_at": "2026-12-30T00:00:00+08:00",
+      "question": "报告期内哪些经营指标与这一主题有关，可以在哪里找到原始数据？"
     }
   ]
 }
