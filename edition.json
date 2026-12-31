@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "status": "fresh",
   "engine": "editorial",
   "model": null,
@@ -12,17 +12,17 @@
       "question": "就这则新闻涉及的业务，报告列出了哪些收入或成本数据？"
     },
     {
-      "title": "Agencies release annual asset-size thresholds under Community Reinvestment Act regulations",
-      "source": "美联储",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm",
-      "published_at": "2026-12-29T19:00:00+00:00",
+      "title": "指定具本地系统重要性认可机构",
+      "source": "香港金融管理局",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261231-7/",
+      "published_at": "2026-12-31T00:00:00+08:00",
       "question": "管理层有没有在财报中讨论这类事项？相关说明在哪一页？"
     },
     {
-      "title": "香港金融管理局《专刊》（2026年第三期）",
+      "title": "2026年11月份货币统计数字",
       "source": "香港金融管理局",
-      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261230-4/",
-      "published_at": "2026-12-30T00:00:00+08:00",
+      "url": "https://www.hkma.gov.hk/gb_chi/news-and-media/press-releases/2026/12/20261231-6/",
+      "published_at": "2026-12-31T00:00:00+08:00",
       "question": "报告期内哪些经营指标与这一主题有关，可以在哪里找到原始数据？"
     }
   ]
